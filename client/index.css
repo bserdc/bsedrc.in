@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
+  }
+}
+
+/* Registration portal fallback colors for arbitrary utility classes. */
+.bg-\[\#08152e\] { background-color: #08152e !important; }
+.bg-\[\#f4f7fb\] { background-color: #f4f7fb !important; }
+.text-\[\#08152e\] { color: #08152e !important; }
+html, body, #root { max-width: 100%; overflow-x: hidden; }
+.mobile-nav-item { display: flex; width: 100%; align-items: center; border-radius: 0.75rem; padding: 0.85rem 1rem; text-align: left; font-size: 0.95rem; font-weight: 700; color: #334155; transition: background-color .2s, color .2s; }
+.mobile-nav-item:hover { background: #eff6ff; color: #1d4ed8; }
+
+/* Small-screen layout safeguards. Keep long Hindi labels and data cards inside
+   the viewport without changing the desktop presentation. */
+*, *::before, *::after { box-sizing: border-box; }
+img, svg, video, canvas { max-width: 100%; }
+button, input, select, textarea { max-width: 100%; }
+
+@media (max-width: 640px) {
+  body { min-width: 320px; }
+  header .max-w-7xl { height: 4.5rem; }
+  header .max-w-7xl > div:first-child > button > div { max-width: 48vw; min-width: 0; }
+  header .max-w-7xl > div:first-child > button > div > span:first-child { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header .max-w-7xl > div:last-child > button:not(:first-child) { display: none; }
+  header .max-w-7xl { padding-left: 0.75rem; padding-right: 0.75rem; }
+  header .max-w-7xl > div:first-child { min-width: 0; gap: 0.5rem; }
+  header .max-w-7xl > div:first-child button { min-width: 0; gap: 0.5rem; }
+  header .max-w-7xl > div:first-child button > div { min-width: 0; }
+  header .max-w-7xl > div:first-child button > div > span:first-child {
+    display: block;
+    max-width: 42vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+  }
+  header .max-w-7xl > div:first-child button > div > span:nth-child(2) { display: none; }
+  header .max-w-7xl > div:last-child { gap: 0.35rem; }
+  header .max-w-7xl > div:last-child button { padding-left: 0.55rem; padding-right: 0.55rem; }
+  main, section { min-width: 0; }
+  table { min-width: 38rem; }
+  .overflow-x-auto { max-width: 100%; }
+}
+
+.gallery-slide-fade {
+  animation: gallery-slide-fade 700ms ease-in-out;
+}
+
+@keyframes gallery-slide-fade {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+/* Print styles for Certificates and Admit Cards */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  header, footer, nav, button, .no-print {
+    display: none !important;
+  }
+
+  #printable-certificate {
+    box-shadow: none !important;
+    border: 2px solid #78350f !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 10mm !important;
+  }
+}

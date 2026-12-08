@@ -1,0 +1,6 @@
+{
+  "name": "BSEDRC Bihar Examination & Multi-Tier Management Portal",
+  "description": "बिहार राज्य परीक्षा एवं संसाधन परिषद (BSEDRC) एकीकृत प्रबंधन प्रणाली - Public Website, 5-Tier RBAC, Examination Conduct, GPS Attendance & Supabase Architecture",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

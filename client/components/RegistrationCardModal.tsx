@@ -1,0 +1,322 @@
+import React, { useEffect, useState } from 'react';
+import { ShieldCheck, Upload, LockKeyhole, CheckCircle2 } from 'lucide-react';
+import { api, apiFetch } from '../services/api';
+import type { BlockItem, SchoolItem } from '../types';
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
+  }
+}
+
+interface Props { isOpen: boolean; onClose: () => void; lang: 'hi' | 'en'; employeeMode?: boolean; }
+
+const API_BASE = '/api';
+const blocks = ['Alamnagar','Bihariganj','Chausa','Gamharia / Gamhariya','Ghailar / Ghailarh','Gwalpara','Kumarkhand','Madhepura','Murliganj','Puraini','Shankarpur','Singheshwar','Udakishunganj'];
+const categories = ['GEN','BC-1','BC-2','OBC','SC','ST','EWS'];
+const classes = ['5th','6th','7th','8th','9th','10th'];
+const blockIds: Record<string, string> = {}; // resolved at submit time
+
+type School = { id: string; name: string; udise_code?: string | null };
+
+export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, employeeMode = false }) => {
+  const [form, setForm] = useState<Record<string, string>>({ category: 'GEN', session: '2026-27' });
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [fee, setFee] = useState<number | null>(null);
+  const [blocksApi, setBlocksApi] = useState<BlockItem[]>([]);
+  const [schools, setSchools] = useState<SchoolItem[]>([]);
+  const [classesApi, setClassesApi] = useState<{ id: string; name: string }[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [registered, setRegistered] = useState<{ regNo: string; districtId: string; blockId: string } | null>(null);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const set = (key: string, value: string) => setForm(current => ({ ...current, [key]: value }));
+
+  useEffect(() => {
+    if (!isOpen) return;
+    apiFetch(`${API_BASE}/student-registration/fee`, { cache: 'no-store' })
+      .then(r => r.json())
+      .then(j => { if (j.success && j.data?.fee_amount_rupees != null) setFee(Number(j.data.fee_amount_rupees)); })
+      .catch(() => {});
+    api.getBlocks().then(setBlocksApi).catch(() => {});
+  }, [isOpen]);
+
+  const blockLabel = (b: BlockItem) => b.nameEn || b.nameHi;
+
+  // Load school classes for the class dropdown
+  useEffect(() => {
+    if (!isOpen) return;
+    apiFetch(`${API_BASE}/classes`)
+      .then(r => r.json())
+      .then(j => { if (j.success && Array.isArray(j.data)) setClassesApi(j.data); })
+      .catch(() => {});
+  }, [isOpen]);
+
+  // Load schools for the selected block
+  useEffect(() => {
+    if (!isOpen || !form.block_name) { setSchools([]); return; }
+    const block = blocksApi.find(b => blockLabel(b) === form.block_name);
+    if (!block) return;
+    api.getSchools(block.districtId, block.id).then(setSchools).catch(() => {});
+  }, [isOpen, form.block_name, blocksApi]);
+
+  // Load Razorpay checkout script once
+  useEffect(() => {
+    if (!isOpen || document.getElementById('razorpay-checkout-js')) return;
+    const script = document.createElement('script');
+    script.id = 'razorpay-checkout-js';
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    document.body.appendChild(script);
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  const startPayment = async (regNo: string, districtId: string, blockId: string, name: string) => {
+    try {
+      const res = await apiFetch(`${API_BASE}/student-registration/payments/order`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ registration_no: regNo, district_id: districtId, block_id: blockId }),
+      });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.message || 'Unable to start payment');
+      const { key_id, order_id, amount, currency } = json.data;
+      if (!window.Razorpay) throw new Error('Payment service is temporarily unavailable. Please try again.');
+
+      const checkout = new window.Razorpay({
+        key: key_id,
+        amount,
+        currency,
+        name: 'BSEDRC � Madhepura',
+        description: 'Registration Fee',
+        order_id,
+        prefill: { name },
+        notes: { registration_no: regNo },
+        theme: { color: '#0f172a' },
+        handler: async (response: Record<string, string>) => {
+          try {
+            const verifyRes = await apiFetch(`${API_BASE}/student-registration/payments/verify`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                registration_no: regNo,
+                district_id: districtId,
+                block_id: blockId,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              }),
+            });
+            const verifyJson = await verifyRes.json();
+            if (!verifyJson.success) throw new Error(verifyJson.message || 'Payment verification failed');
+            setMessage('Payment successful! Your registration card is now available for download.');
+          } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Payment verification failed');
+          }
+        },
+      });
+      checkout.open();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to start payment');
+    }
+  };
+
+  const checkStatus = async (regNo: string, districtId: string, blockId: string) => {
+    try {
+      const res = await apiFetch(`${API_BASE}/student-registration/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ registration_no: regNo, district_id: districtId, block_id: blockId }),
+      });
+      const json = await res.json();
+      if (json.success && json.data?.payment_status === 'PAID') {
+        setMessage('Payment confirmed! Your registration card is ready for download.');
+      } else {
+        setMessage('Payment is still pending. Please complete the payment and try again.');
+      }
+    } catch {
+      setMessage('Payment status could not be checked right now.');
+    }
+  };
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
+    setMessage('');
+    if (!photo) { setMessage('Please upload student photo first.'); return; }
+    const block = blocksApi.find(b => blockLabel(b) === form.block_name);
+    const school = schools.find(s => s.id === form.school_id);
+    if (!block) { setMessage('Select a valid block.'); return; }
+    if (!school) { setMessage('Select a school.'); return; }
+    setSubmitting(true);
+    try {
+      const body = new FormData();
+      body.append('name', form.name || '');
+      body.append('father_name', form.father_name || '');
+      body.append('mother_name', form.mother_name || '');
+      body.append('date_of_birth', form.date_of_birth || '');
+      body.append('session', form.session || '');
+      body.append('gender', form.gender || '');
+      body.append('category', form.category || 'GEN');
+      body.append('village', form.village || '');
+      body.append('pincode', form.pincode || '');
+      body.append('district_id', block.districtId);
+      body.append('block_id', block.id);
+      body.append('school_id', school.id);
+      const classRecord = classesApi.find(c => c.name === form.class_name);
+      if (!classRecord) { setMessage('Select a valid class.'); setSubmitting(false); return; }
+      body.append('class_id', classRecord.id);
+      if (!employeeMode) body.append('payment_method', 'ONLINE');
+      if (photo) body.append('photo', photo);
+
+      const token = localStorage.getItem('bsedrc.authToken');
+      const res = await apiFetch(`${API_BASE}/student-registration`, { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : undefined, body });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.message || 'Registration submission failed');
+
+      const regNo = json.data.registration_no as string;
+      setRegistered({ regNo, districtId: block.districtId, blockId: block.id });
+      setMessage(employeeMode ? `Registration submitted! Registration No: ${regNo}. Student can use this number to view the registration card.` : `Registration submitted! Registration No: ${regNo}. Complete the payment to get your card.`);
+      if (!employeeMode) await startPayment(regNo, block.districtId, block.id, form.name || '');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Registration submission failed');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const fields: [string, string, boolean, string][] = [
+    ['name', 'Student Name', true, 'text'],
+    ['father_name', 'Father Name', false, 'text'],
+    ['mother_name', 'Mother Name', false, 'text'],
+    ['date_of_birth', 'Date of Birth', false, 'date'],
+    ['session', 'Session', true, 'text'],
+    ['village', 'Village', false, 'text'],
+    ['pincode', 'Pincode', false, 'text'],
+  ];
+  const inputCls = 'mt-1 w-full rounded-xl border p-3 font-normal';
+
+  return (
+    <section className={`${employeeMode ? 'fixed inset-0 z-[100] overflow-y-auto' : 'min-h-screen'} bg-[radial-gradient(circle_at_top,#e0f2fe_0,#f8fafc_42%,#eef2ff_100%)] pb-16`}>
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-900 p-7 text-white shadow-2xl shadow-blue-950/20 sm:p-10">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="inline-flex items-center rounded-full border border-amber-300/30 bg-amber-300/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+                <ShieldCheck className="mr-2 inline h-4 w-4" />BSEDRC Secure Registration
+              </p>
+              <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-5xl">{lang === 'hi' ? 'छात्र पंजीकरण केंद्र' : 'Student Registration Center'}</h1>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100">Complete the candidate details, upload a clear photo and submit the registration securely.</p>
+            </div>
+            <button type="button" onClick={onClose} className="w-fit rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold backdrop-blur transition hover:bg-white/20">← Home</button>
+          </div>
+        </div>
+
+        {registered && (
+          <div className="mt-6 rounded-3xl bg-white p-6 shadow-xl">
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900">
+              <CheckCircle2 className="mr-2 inline h-5 w-5 text-emerald-600" />
+              Registration submitted! Your registration number is <strong className="font-mono">{registered.regNo}</strong>.
+              {!employeeMode && (fee ?? 0) > 0 && <> Complete the ₹{fee} payment below to unlock your card.</>}
+            </div>
+            {!employeeMode && <div className="mt-4 flex flex-wrap gap-3">
+              <button onClick={() => startPayment(registered.regNo, registered.districtId, registered.blockId, form.name || '')} className="rounded-xl bg-slate-950 px-4 py-3 font-bold text-white cursor-pointer">
+                Pay &amp; Submit
+              </button>
+              <button onClick={() => checkStatus(registered.regNo, registered.districtId, registered.blockId)} className="rounded-xl border border-slate-300 px-4 py-3 font-bold text-slate-700 cursor-pointer">
+                Check payment status
+              </button>
+            </div>}
+          </div>
+        )}
+
+        <div className="mt-6 grid grid-cols-3 gap-2 rounded-2xl bg-white p-2 shadow-sm sm:max-w-xl">
+          <a href="#candidate-details" className="rounded-xl bg-blue-600 px-3 py-3 text-center text-xs font-bold text-white sm:text-sm">1. Candidate details</a>
+          <a href="#candidate-photo" className="rounded-xl px-3 py-3 text-center text-xs font-bold text-slate-600 hover:bg-blue-50 sm:text-sm">2. Photo</a>
+          <a href="#registration-payment" className="rounded-xl px-3 py-3 text-center text-xs font-bold text-slate-600 hover:bg-blue-50 sm:text-sm">3. Submit &amp; Pay</a>
+        </div>
+        <form onSubmit={submit} className="mt-6 grid gap-6 lg:grid-cols-[1fr_300px]">
+          <div id="candidate-details" className="rounded-[2rem] border border-white/70 bg-white/90 p-6 shadow-xl shadow-slate-300/30 backdrop-blur sm:p-8">
+            <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-5">
+              <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">Step 01</p><h2 className="mt-1 text-2xl font-black text-slate-950">Candidate particulars</h2></div>
+              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">Secure form</span>
+            </div>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              {fields.map(([key, label, required, type]) => (
+                <label className="text-sm font-bold" key={key}>
+                  {label}
+                  <input required={required} type={type} value={form[key] || ''} onChange={e => set(key, e.target.value)} className={inputCls} />
+                </label>
+              ))}
+              <label className="text-sm font-bold">
+                Gender
+                <select required value={form.gender || ''} onChange={e => set('gender', e.target.value)} className={inputCls}>
+                  <option value="">Select</option>
+                  <option>Male</option><option>Female</option><option>Other</option>
+                </select>
+              </label>
+              <label className="text-sm font-bold">
+                Category
+                <select value={form.category} onChange={e => set('category', e.target.value)} className={inputCls}>
+                  {categories.map(c => <option key={c}>{c}</option>)}
+                </select>
+              </label>
+              <label className="text-sm font-bold">
+                Block
+                <select required value={form.block_name || ''} onChange={e => { set('block_name', e.target.value); set('school_id', ''); }} className={inputCls}>
+                  <option value="">Select Block</option>
+                  {(blocksApi.length ? blocksApi.map(blockLabel) : blocks).map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              <label className="text-sm font-bold">
+                School Name
+                <select required value={form.school_id || ''} onChange={e => set('school_id', e.target.value)} className={inputCls} disabled={!form.block_name}>
+                  <option value="">{form.block_name ? 'Select School' : 'Select Block first'}</option>
+                  {schools.map(s => <option key={s.id} value={s.id}>{s.nameEn || s.nameHi}</option>)}
+                </select>
+                {form.school_id && schools.find(s => s.id === form.school_id)?.udiseCode && (
+                  <span className="mt-1 block text-xs font-semibold text-slate-500">UDISE Code: {schools.find(s => s.id === form.school_id)?.udiseCode}</span>
+                )}
+              </label>
+              <label className="text-sm font-bold">
+                Class
+                <select required value={form.class_name || ''} onChange={e => set('class_name', e.target.value)} className={inputCls}>
+                  <option value="">Select Class</option>
+                  {(classesApi.length ? classesApi.map(c => c.name) : classes).map(c => <option key={c}>{c}</option>)}
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <aside className="space-y-5">
+            <div id="candidate-photo" className="rounded-[2rem] border border-white/70 bg-white/90 p-6 shadow-xl shadow-slate-300/30 backdrop-blur">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">Step 02</p><h3 className="mt-1 text-xl font-black text-slate-950">Candidate photo <span className="text-rose-500">*</span></h3>
+              <label className="mt-5 flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/60 p-8 text-center transition hover:border-blue-500 hover:bg-blue-50">
+                <Upload className="text-blue-600" />
+                <span className="mt-2 font-bold">{photo ? photo.name : 'Upload photo'}</span>
+                <input type="file" accept="image/jpeg,image/png" onChange={e => setPhoto(e.target.files?.[0] || null)} className="hidden" />
+              </label>
+              {photo && <img src={URL.createObjectURL(photo)} alt="Student preview" className="mx-auto mt-4 h-28 w-24 rounded-lg object-cover" />}
+            </div>
+
+            <div id="registration-payment" className={`rounded-[2rem] border p-6 shadow-xl ${employeeMode ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50'}`}>
+              {employeeMode ? <><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Employee submission</p><p className="mt-2 text-sm font-semibold text-emerald-800">Payment is not required. Cash payment has already been collected.</p></> : <><p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-700">Registration fee</p><b className="mt-2 block text-4xl text-slate-950">{fee !== null ? `₹${fee.toLocaleString('en-IN')}` : 'Registration fee unavailable'}</b></>}
+              <button disabled={submitting} className="mt-5 w-full rounded-xl bg-slate-950 px-4 py-4 font-bold text-white disabled:opacity-50 cursor-pointer">
+                {submitting ? 'Submitting…' : employeeMode ? 'Submit Registration' : 'Pay & Submit'}
+              </button>
+            </div>
+
+            {message && <p className="rounded-xl bg-blue-50 p-4 text-sm text-blue-800">{message}</p>}
+            {error && <p className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+
+            <div className="flex items-center justify-center rounded-xl bg-slate-200 px-4 py-4 text-center font-bold text-slate-500">
+              <LockKeyhole className="mr-2 h-4 w-4" />{employeeMode ? 'Registration number will be generated immediately' : 'Card view/download after payment'}
+            </div>
+          </aside>
+        </form>
+      </div>
+    </section>
+  );
+};

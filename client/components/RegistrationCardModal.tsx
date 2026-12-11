@@ -27,7 +27,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
   const [schools, setSchools] = useState<SchoolItem[]>([]);
   const [classesApi, setClassesApi] = useState<{ id: string; name: string }[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  const [registered, setRegistered] = useState<{ regNo: string; districtId: string; blockId: string } | null>(null);
+  const [registered, setRegistered] = useState<{ applicationId: string; regNo: string | null; districtId: string; blockId: string } | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -73,12 +73,12 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
 
   if (!isOpen) return null;
 
-  const startPayment = async (regNo: string, districtId: string, blockId: string, name: string) => {
+  const startPayment = async (applicationId: string, districtId: string, blockId: string, name: string) => {
     try {
       const res = await apiFetch(`${API_BASE}/student-registration/payments/order`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ registration_no: regNo, district_id: districtId, block_id: blockId }),
+        body: JSON.stringify({ application_id: applicationId, district_id: districtId, block_id: blockId }),
       });
       const json = await res.json();
       if (!json.success) throw new Error(json.message || 'Unable to start payment');
@@ -93,7 +93,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
         description: 'Registration Fee',
         order_id,
         prefill: { name },
-        notes: { registration_no: regNo },
+        notes: { application_id: applicationId },
         theme: { color: '#0f172a' },
         handler: async (response: Record<string, string>) => {
           try {
@@ -101,7 +101,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                registration_no: regNo,
+                application_id: applicationId,
                 district_id: districtId,
                 block_id: blockId,
                 razorpay_order_id: response.razorpay_order_id,
@@ -111,7 +111,8 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
             });
             const verifyJson = await verifyRes.json();
             if (!verifyJson.success) throw new Error(verifyJson.message || 'Payment verification failed');
-            setMessage('Payment successful! Your registration card is now available for download.');
+            setRegistered(current => current ? { ...current, regNo: verifyJson.data?.registration_no || null } : current);
+            setMessage(`Payment successful! Registration ID: ${verifyJson.data?.registration_no || 'generated'}. Your receipt/card is now available.`);
           } catch (err: unknown) {
             setError(err instanceof Error ? err.message : 'Payment verification failed');
           }
@@ -176,10 +177,11 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
       const json = await res.json();
       if (!json.success) throw new Error(json.message || 'Registration submission failed');
 
-      const regNo = json.data.registration_no as string;
-      setRegistered({ regNo, districtId: block.districtId, blockId: block.id });
-      setMessage(employeeMode ? `Registration submitted! Registration No: ${regNo}. Student can use this number to view the registration card.` : `Registration submitted! Registration No: ${regNo}. Complete the payment to get your card.`);
-      if (!employeeMode) await startPayment(regNo, block.districtId, block.id, form.name || '');
+      const regNo = (json.data.registration_no as string | null) || null;
+      const applicationId = json.data.application_id as string;
+      setRegistered({ applicationId, regNo, districtId: block.districtId, blockId: block.id });
+      setMessage(employeeMode ? `Registration submitted! Registration No: ${regNo}.` : 'Application saved. Registration ID will be generated after successful payment.');
+      if (!employeeMode) await startPayment(applicationId, block.districtId, block.id, form.name || '');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Registration submission failed');
     } finally {
@@ -218,16 +220,16 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
           <div className="mt-6 rounded-3xl bg-white p-6 shadow-xl">
             <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900">
               <CheckCircle2 className="mr-2 inline h-5 w-5 text-emerald-600" />
-              Registration submitted! Your registration number is <strong className="font-mono">{registered.regNo}</strong>.
+              {registered.regNo ? <>Registration ID: <strong className="font-mono">{registered.regNo}</strong>.</> : <>Application saved. Registration ID will be issued after payment.</>}
               {!employeeMode && (fee ?? 0) > 0 && <> Complete the ₹{fee} payment below to unlock your card.</>}
             </div>
             {!employeeMode && <div className="mt-4 flex flex-wrap gap-3">
-              <button onClick={() => startPayment(registered.regNo, registered.districtId, registered.blockId, form.name || '')} className="rounded-xl bg-slate-950 px-4 py-3 font-bold text-white cursor-pointer">
+              <button onClick={() => startPayment(registered.applicationId, registered.districtId, registered.blockId, form.name || '')} className="rounded-xl bg-slate-950 px-4 py-3 font-bold text-white cursor-pointer">
                 Pay &amp; Submit
               </button>
-              <button onClick={() => checkStatus(registered.regNo, registered.districtId, registered.blockId)} className="rounded-xl border border-slate-300 px-4 py-3 font-bold text-slate-700 cursor-pointer">
+              {registered.regNo && <button onClick={() => checkStatus(registered.regNo!, registered.districtId, registered.blockId)} className="rounded-xl border border-slate-300 px-4 py-3 font-bold text-slate-700 cursor-pointer">
                 Check payment status
-              </button>
+              </button>}
             </div>}
           </div>
         )}

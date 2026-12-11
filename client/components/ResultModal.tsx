@@ -17,7 +17,7 @@ export const ResultModal: React.FC<Props> = ({
   lang,
   onOpenCert,
 }) => {
-  const [rollCode, setRollCode] = useState('53001');
+  const [registrationNo, setRegistrationNo] = useState('BSE-2026-APP-894211');
   const [rollNo, setRollNo] = useState('260012');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export const ResultModal: React.FC<Props> = ({
     setLoading(true);
     setError(null);
     try {
-      const data = await api.searchResult(rollCode.trim(), rollNo.trim());
+      const data = await api.searchResult(registrationNo.trim(), rollNo.trim());
       setResult(data);
     } catch (err: any) {
       setError(err.message || 'परिणाम नहीं मिला। कृपया रोल कोड और रोल नंबर जांचें।');
@@ -72,13 +72,13 @@ export const ResultModal: React.FC<Props> = ({
           <form onSubmit={handleSearch} className="flex flex-wrap items-end gap-3">
             <div className="w-40">
               <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
-                {lang === 'hi' ? 'रोल कोड (Roll Code)' : 'Roll Code'}
+                {lang === 'hi' ? 'पंजीकरण संख्या (Registration No.)' : 'Registration No.'}
               </label>
               <input
                 type="text"
-                value={rollCode}
-                onChange={(e) => setRollCode(e.target.value)}
-                placeholder="53001"
+                value={registrationNo}
+                onChange={(e) => setRegistrationNo(e.target.value)}
+                placeholder="BSE-2026-APP-894211"
                 className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-amber-500 font-mono"
                 required
               />
@@ -107,13 +107,13 @@ export const ResultModal: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => {
-                setRollCode('53001');
+                setRegistrationNo('BSE-2026-APP-894211');
                 setRollNo('260012');
                 handleSearch();
               }}
               className="px-3 py-2 text-xs text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 cursor-pointer font-medium"
             >
-              परीक्षण डेटा लोड करें (Roll: 53001-260012)
+              Load sample result (Registration: BSE-2026-APP-894211)
             </button>
           </form>
 
@@ -152,8 +152,8 @@ export const ResultModal: React.FC<Props> = ({
                     <strong className="text-slate-900">{result.studentNameHi} ({result.studentNameEn})</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400">अनुक्रमांक (Roll Code - No):</span>{' '}
-                    <span className="font-mono font-bold text-slate-900">{result.rollCode} - {result.rollNo}</span>
+                    <span className="text-slate-400">पंजीकरण संख्या / रोल नंबर:</span>{' '}
+                    <span className="font-mono font-bold text-slate-900">{result.applicationNo} - {result.rollNo}</span>
                   </div>
                   <div>
                     <span className="text-slate-400">पिता का नाम:</span>{' '}

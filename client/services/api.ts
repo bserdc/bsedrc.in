@@ -152,8 +152,8 @@ export const api = {
     return json.data;
   },
 
-  async searchResult(rollCode: string, rollNo: string): Promise<StudentResultItem> {
-    const res = await apiFetch(`${API_BASE}/results/search?rollCode=${encodeURIComponent(rollCode)}&rollNo=${encodeURIComponent(rollNo)}`);
+  async searchResult(registrationNo: string, rollNo: string): Promise<StudentResultItem> {
+    const res = await apiFetch(`${API_BASE}/results/search?registrationNo=${encodeURIComponent(registrationNo)}&rollNo=${encodeURIComponent(rollNo)}`);
     const json = await res.json();
     if (!json.success) throw new Error(json.message || 'Result not found');
     return json.data;

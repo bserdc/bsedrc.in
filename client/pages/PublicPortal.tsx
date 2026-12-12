@@ -741,13 +741,16 @@ export const PublicPortal: React.FC<Props> = ({
                 </div>
 
                 {admitResult.admitCardGenerated ? (
+                  <div className="flex flex-wrap items-center gap-2">
                   <button
-                    onClick={() => onSelectRole('student')}
+                    onClick={() => window.open(`/api/admit-card/download?regNo=${encodeURIComponent(admitResult.applicationNo)}&year=${encodeURIComponent(admitYear)}`, '_blank', 'noopener,noreferrer')}
                     className="w-full sm:w-auto px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
                     <span>प्रवेश पत्र डाउनलोड करें (Download Admit Card)</span>
                   </button>
+                  <a href={`/api/admit-card/download?regNo=${encodeURIComponent(admitResult.applicationNo)}&year=${encodeURIComponent(admitYear)}`} download={`${admitResult.applicationNo}.pdf`} className="inline-flex items-center rounded-xl bg-blue-600 px-6 py-3 text-xs font-bold text-white">Download PDF</a>
+                  </div>
                 ) : admitResult.currentStage > 4 ? (
                   <p className="text-xs text-slate-500">
                     प्रवेश पत्र तैयार है और जिला/परीक्षा समिति द्वारा अंतिम स्वीकृति हेतु लंबित है। कृपया कुछ दिनों में पुनः जांचें।

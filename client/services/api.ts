@@ -229,6 +229,9 @@ export const api = {
     customerEmail?: string;
     rollCode?: string;
     rollNo?: string;
+    registrationNo?: string;
+    districtId?: string;
+    blockId?: string;
   }) {
     const res = await apiFetch(`${API_BASE}/payments/create-order`, {
       method: 'POST',

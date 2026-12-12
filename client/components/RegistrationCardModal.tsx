@@ -180,7 +180,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
       const regNo = (json.data.registration_no as string | null) || null;
       const applicationId = json.data.application_id as string;
       setRegistered({ applicationId, regNo, districtId: block.districtId, blockId: block.id });
-      setMessage(employeeMode ? `Registration submitted! Registration No: ${regNo}.` : 'Application saved. Registration ID will be generated after successful payment.');
+      setMessage(`Registration submitted! Registration No: ${regNo || 'generated'}. Payment status will be updated separately.`);
       if (!employeeMode) await startPayment(applicationId, block.districtId, block.id, form.name || '');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Registration submission failed');

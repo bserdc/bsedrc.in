@@ -1,7 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, CreditCard, ShieldCheck, CheckCircle2, AlertTriangle, ArrowRight, Printer, Download, Clock } from 'lucide-react';
-import { api } from '../services/api';
+import { api, apiFetch } from '../services/api';
 import { BSEDRCLogo } from './BSEDRCLogo';
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
+  }
+}
 
 interface Props {
   isOpen: boolean;
@@ -26,14 +32,20 @@ export const PaymentModal: React.FC<Props> = ({
   const [customerEmail, setCustomerEmail] = useState('student@bsedrc.in');
   const [rollCode, setRollCode] = useState(defaultRollCode);
   const [rollNo, setRollNo] = useState(defaultRollNo);
+  const [registrationFee, setRegistrationFee] = useState(500);
+  const [registrationNo, setRegistrationNo] = useState('');
+  const [districtId, setDistrictId] = useState('');
+  const [blockId, setBlockId] = useState('');
+  const [districts, setDistricts] = useState<any[]>([]);
+  const [blocks, setBlocks] = useState<any[]>([]);
+  const [studentInfo, setStudentInfo] = useState<any>(null);
+  const [lookupLoading, setLookupLoading] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState<'form' | 'checkout' | 'success'>('form');
   const [orderData, setOrderData] = useState<any>(null);
   const [receiptData, setReceiptData] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
-
-  if (!isOpen) return null;
 
   const feeMap: Record<string, { labelHi: string; labelEn: string; fee: number }> = {
     STUDENT_REGISTRATION: { labelHi: 'विद्यार्थी पंजीयन शुल्क (Registration Fee)', labelEn: 'Student Registration Fee', fee: 500 },
@@ -42,24 +54,123 @@ export const PaymentModal: React.FC<Props> = ({
     REVALUATION: { labelHi: 'उत्तरपुस्तिका स्क्रूटनी / पुनर्मूल्यांकन (Revaluation)', labelEn: 'Scrutiny / Revaluation Fee', fee: 300 },
   };
 
-  const currentFee = feeMap[serviceType]?.fee || 500;
+  const currentFee = serviceType === 'STUDENT_REGISTRATION'
+    ? registrationFee
+    : (feeMap[serviceType]?.fee || 500);
+
+  useEffect(() => {
+    if (!isOpen || serviceType !== 'STUDENT_REGISTRATION') return;
+    apiFetch('/api/student-registration/fee', { cache: 'no-store' })
+      .then((response) => response.json())
+      .then((result) => {
+        const fee = Number(result.data?.fee_amount_rupees);
+        if (result.success && Number.isFinite(fee) && fee > 0) setRegistrationFee(fee);
+      })
+      .catch(() => {});
+  }, [isOpen, serviceType]);
+
+  useEffect(() => {
+    if (!isOpen || document.getElementById('razorpay-checkout-js')) return;
+    const script = document.createElement('script');
+    script.id = 'razorpay-checkout-js';
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    document.body.appendChild(script);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    api.getDistricts().then(setDistricts).catch(() => setDistricts([]));
+  }, [isOpen]);
+
+  useEffect(() => {
+    setBlockId('');
+    if (!districtId) {
+      setBlocks([]);
+      return;
+    }
+    api.getBlocks(districtId).then(setBlocks).catch(() => setBlocks([]));
+  }, [districtId]);
+
+  useEffect(() => {
+    if (!registrationNo.trim() || !districtId || !blockId) {
+      setStudentInfo(null);
+      return;
+    }
+    const timer = window.setTimeout(async () => {
+      setLookupLoading(true);
+      setError(null);
+      try {
+        const response = await apiFetch('/api/student-registration/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ registration_no: registrationNo.trim(), district_id: districtId, block_id: blockId }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || 'Registration not found');
+        setStudentInfo(result.data);
+      } catch (lookupError) {
+        setStudentInfo(null);
+        setError(lookupError instanceof Error ? lookupError.message : 'Registration not found');
+      } finally {
+        setLookupLoading(false);
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [registrationNo, districtId, blockId]);
+
+  if (!isOpen) return null;
 
   const handleCreateOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
     try {
-      const order = await api.createPaymentOrder({
-        serviceType,
-        amount: currentFee,
-        customerName,
-        customerPhone,
-        customerEmail,
-        rollCode,
-        rollNo,
+      if (!studentInfo) throw new Error('पहले valid registration details load करें');
+      const response = await apiFetch('/api/student-registration/payments/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ registration_no: registrationNo.trim(), district_id: districtId, block_id: blockId }),
       });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.message || 'Unable to create payment order');
+      const order = { ...result.data, orderId: result.data.order_id, receiptNo: result.data.order_id };
       setOrderData(order);
-      setStep('checkout');
+      if (!window.Razorpay) throw new Error('Payment service is temporarily unavailable. Please try again.');
+      const checkout = new window.Razorpay({
+        key: order.key_id,
+        amount: order.amount,
+        currency: order.currency,
+        name: 'BSEDRC — Madhepura',
+        description: 'Student Registration Fee',
+        order_id: order.order_id,
+        prefill: { name: studentInfo.student_name, contact: studentInfo.mobile || '' },
+        notes: { registration_no: registrationNo.trim() },
+        theme: { color: '#0f172a' },
+        handler: async (paymentResponse: Record<string, string>) => {
+          try {
+            const verifyResponse = await apiFetch('/api/student-registration/payments/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                registration_no: registrationNo.trim(),
+                district_id: districtId,
+                block_id: blockId,
+                razorpay_order_id: paymentResponse.razorpay_order_id,
+                razorpay_payment_id: paymentResponse.razorpay_payment_id,
+                razorpay_signature: paymentResponse.razorpay_signature,
+              }),
+            });
+            const verifyResult = await verifyResponse.json();
+            if (!verifyResponse.ok || !verifyResult.success) throw new Error(verifyResult.message || 'Payment verification failed');
+            setReceiptData({ orderId: order.order_id, paymentId: paymentResponse.razorpay_payment_id, amount: order.amount / 100, receiptNo: order.order_id, service: 'Student Registration Fee', customerName: studentInfo.student_name, customerPhone: studentInfo.mobile, date: new Date().toLocaleString('hi-IN') });
+            setStep('success');
+          } catch (verifyError) {
+            setError(verifyError instanceof Error ? verifyError.message : 'Payment verification failed');
+          }
+        },
+      });
+      checkout.open();
     } catch (err: any) {
       setError(err.message || 'ऑर्डर निर्माण में त्रुटि।');
     } finally {
@@ -136,7 +247,7 @@ export const PaymentModal: React.FC<Props> = ({
             </div>
 
             <form onSubmit={handleCreateOrder} className="space-y-3 text-xs">
-              <div>
+              <div className="hidden">
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
                   सेवा / शुल्क श्रेणी (Service Type)
                 </label>
@@ -147,13 +258,13 @@ export const PaymentModal: React.FC<Props> = ({
                 >
                   {Object.entries(feeMap).map(([key, item]) => (
                     <option key={key} value={key}>
-                      {item.labelHi} — ₹{item.fee}
+                      {item.labelHi} — ₹{key === 'STUDENT_REGISTRATION' ? registrationFee : item.fee}
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="hidden grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
                     परीक्षार्थी / अभिभावक का नाम
@@ -180,7 +291,7 @@ export const PaymentModal: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              {false && <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
                     रोल कोड (वैकल्पिक)
@@ -205,13 +316,49 @@ export const PaymentModal: React.FC<Props> = ({
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
                   />
                 </div>
-              </div>
+              </div>}
 
               {/* Amount Display */}
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
                 <span className="font-bold text-slate-700">कुल देय शुल्क:</span>
                 <span className="font-mono text-xl font-black text-emerald-700">₹{currentFee}.00</span>
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Registration No.</label>
+                  <input type="text" value={registrationNo} onChange={(e) => setRegistrationNo(e.target.value)} placeholder="MPE-2026-MAD-001" className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">District</label>
+                  <select value={districtId} onChange={(e) => setDistrictId(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
+                    <option value="">Select district</option>
+                    {districts.map((district) => <option key={district.id} value={district.id}>{district.nameHi || district.nameEn || district.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Block</label>
+                  <select value={blockId} onChange={(e) => setBlockId(e.target.value)} disabled={!districtId} className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white disabled:bg-slate-100">
+                    <option value="">Select block</option>
+                    {blocks.map((block) => <option key={block.id} value={block.id}>{block.nameHi || block.nameEn || block.name}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              {lookupLoading && <p className="text-xs text-blue-700">Registration details loading...</p>}
+              {studentInfo && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950">
+                  <div className="flex items-center gap-3">
+                    {studentInfo.photo_url ? <img src={studentInfo.photo_url} alt="Student" className="h-14 w-14 rounded-lg object-cover" /> : null}
+                    <div className="grid flex-1 grid-cols-2 gap-x-3 gap-y-1">
+                      <strong>{studentInfo.student_name}</strong>
+                      <span>Father: {studentInfo.father_name || '-'}</span>
+                      <span>School: {studentInfo.school_name || '-'}</span>
+                      <span>Class: {studentInfo.class_name || '-'}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {error && (
                 <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg">
@@ -221,7 +368,7 @@ export const PaymentModal: React.FC<Props> = ({
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || lookupLoading || !studentInfo}
                 className="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <CreditCard className="w-4 h-4" />

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ClipboardList, IndianRupee, RefreshCw, Search } from 'lucide-react';
-import { api } from '../services/api';
+import { api, apiFetch } from '../services/api';
 
 type RegistrationPayment = {
   amount: number | string;
@@ -71,7 +71,7 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
       setFeeError('');
       try {
         const token = localStorage.getItem('bsedrc.authToken');
-        const response = await fetch('/api/admin/payments/registration-config', {
+        const response = await apiFetch('/api/admin/payments/registration-config', {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         const result = await response.json();
@@ -101,7 +101,7 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
     setFeeMessage('');
     try {
       const token = localStorage.getItem('bsedrc.authToken');
-      const response = await fetch('/api/admin/payments/registration-config', {
+      const response = await apiFetch('/api/admin/payments/registration-config', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

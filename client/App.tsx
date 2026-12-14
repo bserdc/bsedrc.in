@@ -15,6 +15,7 @@ import { GalleryPage } from './pages/GalleryPage';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { AdminSectionPage } from './pages/AdminSectionPage';
 import { RegistrationDashboard } from './pages/RegistrationDashboard';
+import { ExamManagement } from './pages/ExamManagement';
 import { AdminContentPage } from './pages/AdminContentPage';
 import { SchoolManagement } from './pages/SchoolManagement';
 import { DistrictPortal } from './pages/DistrictPortal';
@@ -530,7 +531,7 @@ export default function App() {
             )}
             {currentRole === 'admin' && (
               <>
-              {adminView === 'notices' || adminView === 'exams' ? <AdminContentPage section={adminView} onBack={() => setAdminView('dashboard')} /> : adminView === 'employees' || adminView === 'gallery' ? (
+              {adminView === 'exams' ? <ExamManagement onBack={() => setAdminView('dashboard')} /> : adminView === 'notices' ? <AdminContentPage section="notices" onBack={() => setAdminView('dashboard')} /> : adminView === 'employees' || adminView === 'gallery' ? (
                 <AdminSectionPage
                   section={adminView}
                   onBack={() => setAdminView('dashboard')}

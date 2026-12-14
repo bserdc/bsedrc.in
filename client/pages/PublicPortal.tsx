@@ -74,6 +74,7 @@ export const PublicPortal: React.FC<Props> = ({
   studentCornerPage = false,
 }) => {
   const [currentExams, setCurrentExams] = useState<any[]>([]);
+  const [selectedCurrentExam, setSelectedCurrentExam] = useState<any | null>(null);
   useEffect(() => { api.getExams().then(setCurrentExams).catch(() => setCurrentExams([])); }, []);
   const [quickRollCode, setQuickRollCode] = useState('');
   const [quickRollNo, setQuickRollNo] = useState('');
@@ -322,13 +323,14 @@ export const PublicPortal: React.FC<Props> = ({
                   वर्तमान परीक्षा कार्यक्रम (Current Exams)
                 </h3>
               </div>
-              <span className="text-xs px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md font-semibold">
+              <span className="text-[0px] px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md font-semibold">
+                <span className="text-xs">{String(currentExams.length).padStart(2, '0')} active exams</span>
                 02 सक्रिय परीक्षाएं
               </span>
             </div>
 
-            {currentExams.length > 0 && <div className="space-y-4 text-xs">{currentExams.map((exam) => <div key={exam.id} className="block p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2 hover:border-amber-400"><div className="flex items-center justify-between gap-2"><span className="font-bold text-slate-900 text-sm">{exam.name}</span><span className="font-mono text-[11px] text-amber-800 bg-amber-100/70 px-2 py-0.5 rounded">{exam.code}</span></div><div className="text-slate-600">परीक्षा तिथि: <strong className="text-slate-800">{exam.exam_date || 'जल्द घोषित होगा'}</strong></div><div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200"><button type="button" onClick={onOpenRegistrationModal} className="text-amber-700 font-bold hover:underline">पंजीकरण कार्ड फॉर्म प्राप्त करें →</button>{exam.shortcut_url && <a href={exam.shortcut_url} target="_blank" rel="noreferrer" className="text-slate-500 font-semibold hover:underline">विवरण देखें →</a>}</div></div>)}</div>}
-            <div className={`${currentExams.length ? 'hidden' : ''} space-y-4 text-xs`}>
+            {currentExams.length > 0 && <div className="space-y-4 text-xs">{currentExams.map((exam) => <button type="button" key={exam.id} onClick={() => setSelectedCurrentExam(exam)} className="block w-full p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-left hover:border-amber-400"><div className="flex items-center justify-between gap-2"><span className="font-bold text-slate-900 text-sm">{exam.name}</span><span className="font-mono text-[11px] text-amber-800 bg-amber-100/70 px-2 py-0.5 rounded">{exam.code}</span></div><div className="text-slate-600">परीक्षा तिथि: <strong className="text-slate-800">{exam.exam_date || 'जल्द घोषित होगा'}</strong></div><div className="text-slate-600">Registration Last Date: <strong className="text-slate-800">{exam.registration_last_date || 'जल्द घोषित होगी'}</strong></div><div className="pt-2 border-t border-slate-200 text-[11px] text-amber-700 font-bold">विवरण और फॉर्म खोलें →</div></button>)}</div>}
+            <div className="hidden">
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-900 text-sm">
@@ -427,6 +429,56 @@ export const PublicPortal: React.FC<Props> = ({
         </div>
       </section>
       </>}
+
+      {selectedCurrentExam && (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 p-4"
+          onClick={() => setSelectedCurrentExam(null)}
+        >
+          <div
+            className="w-full max-w-xl rounded-3xl bg-white p-7 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-600">Current Examination</p>
+                <h2 className="mt-2 text-2xl font-black text-slate-950">{selectedCurrentExam.name}</h2>
+                <p className="mt-1 font-mono text-xs text-slate-500">{selectedCurrentExam.code}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedCurrentExam(null)}
+                className="rounded-full bg-slate-100 px-3 py-1 text-xl text-slate-500"
+              >
+                ×
+              </button>
+            </div>
+            <p className="mt-5 text-sm leading-6 text-slate-600">
+              {selectedCurrentExam.description || 'इस परीक्षा से संबंधित पंजीकरण और आवश्यक विवरण नीचे उपलब्ध हैं।'}
+            </p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl bg-blue-50 p-4">
+                <p className="text-xs font-bold text-blue-700">Exam Date</p>
+                <p className="mt-1 font-black text-slate-900">{selectedCurrentExam.exam_date || '-'}</p>
+              </div>
+              <div className="rounded-2xl bg-amber-50 p-4">
+                <p className="text-xs font-bold text-amber-700">Registration Last Date</p>
+                <p className="mt-1 font-black text-slate-900">{selectedCurrentExam.registration_last_date || '-'}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCurrentExam(null);
+                onOpenRegistrationModal();
+              }}
+              className="mt-6 w-full rounded-2xl bg-slate-950 px-5 py-4 font-black text-white shadow-lg hover:bg-blue-900"
+            >
+              Registration Card Form भरें →
+            </button>
+          </div>
+        </div>
+      )}
 
       {studentCornerPage && <>
       <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
@@ -613,6 +665,7 @@ export const PublicPortal: React.FC<Props> = ({
         </div>
 
         {/* Admit Card Search Section (Card 1) */}
+        {currentExams.length > 0 && <button type="button" onClick={() => setSelectedCurrentExam(currentExams[0])} className="fixed bottom-6 right-6 z-[110] rounded-full bg-amber-600 px-5 py-3 font-black text-white shadow-xl">Current Exam Details →</button>}
         <section id="admit-card-search" className="mt-12">
           <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/60 p-6 sm:p-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-5 border-b border-amber-200">

@@ -46,7 +46,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
   useEffect(() => {
     const selectedExam = exams.find(exam => exam.id === form.exam_id);
     if (!selectedExam?.block_id) return;
-    const selectedBlock = blocksApi.find(block => block.id === selectedExam.block_id);
+    const selectedBlock = blocksApi.find(block => String(block.id) === String(selectedExam.block_id));
     if (selectedBlock && form.block_name !== blockLabel(selectedBlock)) {
       setForm(current => ({ ...current, block_name: blockLabel(selectedBlock), district_id: selectedBlock.districtId, school_id: '' }));
     }
@@ -265,7 +265,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
               <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">Secure form</span>
             </div>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <label className="text-sm font-bold sm:col-span-2">Exam<select required value={form.exam_id || ''} onChange={e => { const exam = exams.find(item => item.id === e.target.value); const block = blocksApi.find(item => item.id === exam?.block_id); setForm(current => ({ ...current, exam_id: e.target.value, block_name: block ? blockLabel(block) : current.block_name, district_id: block?.districtId || current.district_id, school_id: '' })); }} className={inputCls}><option value="">Select Exam</option>{exams.map(exam => <option key={exam.id} value={exam.id}>{exam.name}{exam.exam_date ? ` — ${exam.exam_date}` : ''}</option>)}</select></label>
+              <label className="text-sm font-bold sm:col-span-2">Exam<select required value={form.exam_id || ''} onChange={e => { const exam = exams.find(item => String(item.id) === String(e.target.value)); const block = blocksApi.find(item => String(item.id) === String(exam?.block_id)); setForm(current => ({ ...current, exam_id: e.target.value, block_name: block ? blockLabel(block) : current.block_name, district_id: block?.districtId || current.district_id, school_id: '' })); }} className={inputCls}><option value="">Select Exam</option>{exams.map(exam => <option key={exam.id} value={String(exam.id)}>{exam.name}{exam.exam_date ? ` — ${exam.exam_date}` : ''}</option>)}</select></label>
               {fields.map(([key, label, required, type]) => (
                 <label className="text-sm font-bold" key={key}>
                   {label}
@@ -287,7 +287,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
               </label>
               <label className="text-sm font-bold">
                 Block
-                <select required value={form.block_name || ''} onChange={e => { const block = blocksApi.find(item => blockLabel(item) === e.target.value); const matchingExam = exams.find(exam => exam.block_id === block?.id); setForm(current => ({ ...current, block_name: e.target.value, district_id: block?.districtId || '', exam_id: matchingExam?.id || current.exam_id, school_id: '' })); }} className={inputCls}>
+                <select required value={form.block_name || ''} onChange={e => { const block = blocksApi.find(item => blockLabel(item) === e.target.value); const matchingExam = exams.find(exam => String(exam.block_id) === String(block?.id)); setForm(current => ({ ...current, block_name: e.target.value, district_id: block?.districtId || '', exam_id: matchingExam ? String(matchingExam.id) : current.exam_id, school_id: '' })); }} className={inputCls}>
                   <option value="">Select Block</option>
                   {(blocksApi.length ? blocksApi.map(blockLabel) : blocks).map(b => <option key={b}>{b}</option>)}
                 </select>

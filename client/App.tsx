@@ -158,7 +158,10 @@ export default function App() {
   const canManageAttendance =
     authenticatedUser?.role === 'district' || authenticatedUser?.role === 'block';
   const openAttendanceModal = () => {
-    if (canManageAttendance) setIsAttendanceModalOpen(true);
+    if (canManageAttendance) {
+      setIsRegistrationModalOpen(false);
+      setIsAttendanceModalOpen(true);
+    }
   };
 
   const applyNavigation = (
@@ -205,6 +208,7 @@ export default function App() {
     replace = false,
     user: AuthenticatedUser | null = authenticatedUser,
   ) => {
+    setIsRegistrationModalOpen(false);
     const currentNavigation = window.history.state?.[NAVIGATION_STATE_KEY];
     if (
       isAppNavigation(currentNavigation) &&
@@ -295,6 +299,7 @@ export default function App() {
 
     const handlePopState = (event: PopStateEvent) => {
       const navigation = event.state?.[NAVIGATION_STATE_KEY];
+      setIsRegistrationModalOpen(false);
       applyNavigation(isAppNavigation(navigation) ? navigation : { page: 'public' });
     };
     window.addEventListener('popstate', handlePopState);
@@ -354,7 +359,6 @@ export default function App() {
 
   const handleSelectRole = (role: PortalRole) => {
     if (role === 'public') {
-      setIsRegistrationModalOpen(false);
       navigateTo({ page: 'public' });
       return;
     }
@@ -409,7 +413,10 @@ export default function App() {
         onLogout={handleLogout}
         lang={lang}
         onToggleLang={() => setLang((prev) => (prev === 'hi' ? 'en' : 'hi'))}
-        onOpenResultModal={() => setIsResultModalOpen(true)}
+        onOpenResultModal={() => {
+          setIsRegistrationModalOpen(false);
+          setIsResultModalOpen(true);
+        }}
         onOpenAttendanceModal={openAttendanceModal}
         onOpenGallery={() => navigateTo({ page: 'gallery' })}
         onOpenStudentCorner={() => navigateTo({ page: 'student' })}

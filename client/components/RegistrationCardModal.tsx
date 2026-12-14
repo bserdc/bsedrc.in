@@ -14,7 +14,7 @@ interface Props { isOpen: boolean; onClose: () => void; lang: 'hi' | 'en'; emplo
 const API_BASE = '/api';
 const blocks = ['Alamnagar','Bihariganj','Chausa','Gamharia / Gamhariya','Ghailar / Ghailarh','Gwalpara','Kumarkhand','Madhepura','Murliganj','Puraini','Shankarpur','Singheshwar','Udakishunganj'];
 const categories = ['GEN','BC-1','BC-2','OBC','SC','ST','EWS'];
-const classes = ['5th','6th','7th','8th','9th','10th'];
+const classes = ['4th','5th','6th','7th','8th','9th','10th'];
 const blockIds: Record<string, string> = {}; // resolved at submit time
 
 type School = { id: string; name: string; udise_code?: string | null };

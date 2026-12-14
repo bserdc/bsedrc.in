@@ -14,7 +14,7 @@ interface Props { isOpen: boolean; onClose: () => void; lang: 'hi' | 'en'; emplo
 const API_BASE = '/api';
 const blocks = ['Alamnagar','Bihariganj','Chausa','Gamharia / Gamhariya','Ghailar / Ghailarh','Gwalpara','Kumarkhand','Madhepura','Murliganj','Puraini','Shankarpur','Singheshwar','Udakishunganj'];
 const categories = ['GEN','BC-1','BC-2','OBC','SC','ST','EWS'];
-const classes = ['4th','5th','6th','7th','8th','9th','10th'];
+const classes = ['4th','5th','6th','7th','8th','9th','10th','11th','12th'];
 const blockIds: Record<string, string> = {}; // resolved at submit time
 
 type School = { id: string; name: string; udise_code?: string | null };
@@ -26,6 +26,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
   const [blocksApi, setBlocksApi] = useState<BlockItem[]>([]);
   const [schools, setSchools] = useState<SchoolItem[]>([]);
   const [classesApi, setClassesApi] = useState<{ id: string; name: string }[]>([]);
+  const [exams, setExams] = useState<{ id: string; name: string; exam_date?: string | null }[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [registered, setRegistered] = useState<{ applicationId: string; regNo: string | null; districtId: string; blockId: string } | null>(null);
   const [message, setMessage] = useState('');
@@ -40,6 +41,13 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
       .then(j => { if (j.success && j.data?.fee_amount_rupees != null) setFee(Number(j.data.fee_amount_rupees)); })
       .catch(() => {});
     api.getBlocks().then(setBlocksApi).catch(() => {});
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    apiFetch(`${API_BASE}/exams`, { cache: 'no-store' }).then(r => r.json()).then(j => {
+      if (j.success && Array.isArray(j.data)) setExams(j.data);
+    }).catch(() => {});
   }, [isOpen]);
 
   const blockLabel = (b: BlockItem) => b.nameEn || b.nameHi;
@@ -166,6 +174,8 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
       body.append('district_id', block.districtId);
       body.append('block_id', block.id);
       body.append('school_id', school.id);
+      if (!form.exam_id) { setMessage('Select an exam.'); setSubmitting(false); return; }
+      body.append('exam_id', form.exam_id);
       const classRecord = classesApi.find(c => c.name === form.class_name);
       if (!classRecord) { setMessage('Select a valid class.'); setSubmitting(false); return; }
       body.append('class_id', classRecord.id);
@@ -281,6 +291,13 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
                 {form.school_id && schools.find(s => s.id === form.school_id)?.udiseCode && (
                   <span className="mt-1 block text-xs font-semibold text-slate-500">UDISE Code: {schools.find(s => s.id === form.school_id)?.udiseCode}</span>
                 )}
+              </label>
+              <label className="text-sm font-bold">
+                Exam
+                <select required value={form.exam_id || ''} onChange={e => set('exam_id', e.target.value)} className={inputCls}>
+                  <option value="">Select Exam</option>
+                  {exams.map(exam => <option key={exam.id} value={exam.id}>{exam.name}{exam.exam_date ? ` — ${exam.exam_date}` : ''}</option>)}
+                </select>
               </label>
               <label className="text-sm font-bold">
                 Class

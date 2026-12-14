@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Bell, CalendarDays, CheckCircle2, Edit3, Plus, Trash2, X } from 'lucide-react';
 import { api, apiFetch } from '../services/api';
 type Section = 'notices' | 'exams' | 'ticker'; type Props = { section: Section; onBack: () => void }; type Item = Record<string, any>;
-const empty = { name: '', code: '', description: '', exam_date: '', shortcut_url: '', titleHi: '', titleEn: '', category: 'General', isUrgent: false, is_active: true, pdfAttachment: '' };
+const empty = { name: '', code: '', description: '', exam_date: '', duration_minutes: '', shortcut_url: '', titleHi: '', titleEn: '', category: 'General', isUrgent: false, is_active: true, pdfAttachment: '' };
 const adminFetch = async (path: string, init?: RequestInit) => { const token = localStorage.getItem('bsedrc.authToken'); const r = await apiFetch(`/api/admin-dashboard${path}`, { ...init, headers: { 'Content-Type': 'application/json', Authorization: token ? `Bearer ${token}` : '' } }); const j = await r.json(); if (!r.ok || !j.success) throw new Error(j.message || 'Request failed'); return j.data; };
 export function AdminContentPage({ section, onBack }: Props) {
   const isExam = section === 'exams'; const [items, setItems] = useState<Item[]>([]); const [form, setForm] = useState<any>({ ...empty }); const [editing, setEditing] = useState<Item | null>(null); const [pdfFile, setPdfFile] = useState<File | null>(null); const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');

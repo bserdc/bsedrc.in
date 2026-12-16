@@ -23,6 +23,9 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
   const [form, setForm] = useState<Record<string, string>>({ category: 'GEN', session: '2026-27' });
   const [photo, setPhoto] = useState<File | null>(null);
   const [fee, setFee] = useState<number | null>(null);
+  const [lateFee, setLateFee] = useState(0);
+  const [extendedLateCharge, setExtendedLateCharge] = useState(0);
+  const [totalFee, setTotalFee] = useState<number | null>(null);
   const [blocksApi, setBlocksApi] = useState<BlockItem[]>([]);
   const [schools, setSchools] = useState<SchoolItem[]>([]);
   const [classesApi, setClassesApi] = useState<{ id: string; name: string }[]>([]);
@@ -42,6 +45,18 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
       .catch(() => {});
     api.getBlocks().then(setBlocksApi).catch(() => {});
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !form.exam_id || employeeMode) return;
+    apiFetch(`${API_BASE}/student-registration/fee?exam_id=${encodeURIComponent(form.exam_id)}`, { cache: 'no-store' })
+      .then(r => r.json()).then(j => {
+        if (!j.success) return;
+        setFee(Number(j.data?.fee_amount_rupees ?? 0));
+        setLateFee(Number(j.data?.late_fee_rupees ?? 0));
+        setExtendedLateCharge(Number(j.data?.extended_late_charge_rupees ?? 0));
+        setTotalFee(Number(j.data?.total_fee_rupees ?? j.data?.fee_amount_rupees ?? 0));
+      }).catch(() => {});
+  }, [isOpen, form.exam_id, employeeMode]);
 
   useEffect(() => {
     const selectedExam = exams.find(exam => exam.id === form.exam_id);
@@ -326,6 +341,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
 
             <div id="registration-payment" className={`rounded-[2rem] border p-6 shadow-xl ${employeeMode ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50'}`}>
               {employeeMode ? <><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Employee submission</p><p className="mt-2 text-sm font-semibold text-emerald-800">Payment is not required. Cash payment has already been collected.</p></> : <><p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-700">Registration fee</p><b className="mt-2 block text-4xl text-slate-950">{fee !== null ? `₹${fee.toLocaleString('en-IN')}` : 'Registration fee unavailable'}</b></>}
+              {!employeeMode && <div className="mt-3 space-y-1 text-xs text-slate-600"><div>Registration Fee: ₹{fee ?? 0}</div>{lateFee > 0 && <div>Late Fee (1–5 days): ₹{lateFee}</div>}{extendedLateCharge > 0 && <div>Extended Late Charge (after 5 days): ₹{extendedLateCharge}</div>}<div className="font-bold text-slate-900">Total Payable: ₹{totalFee ?? fee ?? 0}</div></div>}
               <button disabled={submitting} className="mt-5 w-full rounded-xl bg-slate-950 px-4 py-4 font-bold text-white disabled:opacity-50 cursor-pointer">
                 {submitting ? 'Submitting…' : employeeMode ? 'Submit Registration' : 'Pay & Submit'}
               </button>

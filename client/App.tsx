@@ -9,6 +9,7 @@ import { GpsAttendanceModal } from './components/GpsAttendanceModal';
 import { GrievanceModal } from './components/GrievanceModal';
 import { PaymentModal } from './components/PaymentModal';
 import { RegistrationCardModal } from './components/RegistrationCardModal';
+import { NoticeModal } from './components/NoticeModal';
 
 import { PublicPortal } from './pages/PublicPortal';
 import { GalleryPage } from './pages/GalleryPage';
@@ -58,6 +59,7 @@ type AppNavigation =
   | { page: 'public' }
   | { page: 'gallery' }
   | { page: 'student' }
+  | { page: 'registration' }
   | { page: 'login'; role: AuthRole }
   | { page: 'portal'; role: AuthRole };
 
@@ -69,13 +71,37 @@ function isAppNavigation(value: unknown): value is AppNavigation {
   return navigation.page === 'public' ||
     navigation.page === 'gallery' ||
     navigation.page === 'student' ||
+    navigation.page === 'registration' ||
     ((navigation.page === 'login' || navigation.page === 'portal') &&
       isAuthRole(navigation.role));
 }
 
+function slugForNavigation(navigation: AppNavigation) {
+  if (navigation.page === 'public') return '/';
+  if (navigation.page === 'gallery') return '/gallery';
+  if (navigation.page === 'student') return '/student-dashboard';
+  if (navigation.page === 'registration') return '/student-registration';
+  if (navigation.page === 'login') return `/login/${navigation.role}`;
+  return navigation.role === 'student' ? '/student-portal' : `/${navigation.role}-dashboard`;
+}
+
+function navigationForPath(pathname: string): AppNavigation {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (path === '/gallery') return { page: 'gallery' };
+  if (path === '/student-dashboard') return { page: 'student' };
+  if (path === '/student-registration') return { page: 'registration' };
+  const loginMatch = path.match(/^\/login\/(admin|district|block|school|teacher|student|staff)$/);
+  if (loginMatch) return { page: 'login', role: loginMatch[1] as AuthRole };
+  const portalMatch = path.match(/^\/(admin|district|block|school|teacher|student|staff)-dashboard$/);
+  if (portalMatch) return { page: 'portal', role: portalMatch[1] as AuthRole };
+  if (path === '/student-portal') return { page: 'portal', role: 'student' };
+  if (path === '/admin' || path.startsWith('/admin/')) return { page: 'portal', role: 'admin' };
+  return { page: 'public' };
+}
+
 export default function App() {
   const [currentRole, setCurrentRole] = useState<PortalRole>('public');
-  const [currentPage, setCurrentPage] = useState<'public' | 'gallery' | 'student'>('public');
+  const [currentPage, setCurrentPage] = useState<'public' | 'gallery' | 'student' | 'registration'>('public');
   const [pendingLoginRole, setPendingLoginRole] = useState<AuthRole | null>(null);
   const [authenticatedUser, setAuthenticatedUser] = useState<AuthenticatedUser | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
@@ -88,6 +114,7 @@ export default function App() {
   const [isAdmitCardModalOpen, setIsAdmitCardModalOpen] = useState(false);
   const [isGrievanceModalOpen, setIsGrievanceModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [selectedNotice, setSelectedNotice] = useState<NoticeItem | null>(null);
   const [isRegistrationModalOpen, setIsRegistrationModalOpen] = useState(() => localStorage.getItem('bsedrc.registrationPage') === 'open');
   const [isEmployeeRegistrationOpen, setIsEmployeeRegistrationOpen] = useState(false);
   useEffect(() => {
@@ -155,6 +182,11 @@ export default function App() {
     return adminViews.includes(saved as AdminView) ? saved as AdminView : 'dashboard';
   });
   useEffect(() => { sessionStorage.setItem('bsedrc.adminView', adminView); }, [adminView]);
+  useEffect(() => {
+    if (currentRole !== 'admin' || pendingLoginRole) return;
+    const adminPath = adminView === 'dashboard' ? '/admin' : `/admin/${adminView}`;
+    if (window.location.pathname !== adminPath) window.history.replaceState(window.history.state, '', adminPath);
+  }, [adminView, currentRole, pendingLoginRole]);
   const canManageAttendance =
     authenticatedUser?.role === 'district' || authenticatedUser?.role === 'block';
   const openAttendanceModal = () => {
@@ -173,6 +205,8 @@ export default function App() {
         ? 'gallery'
         : navigation.page === 'student'
           ? 'student'
+          : navigation.page === 'registration'
+            ? 'registration'
           : 'public',
     );
 
@@ -182,7 +216,7 @@ export default function App() {
       sessionStorage.removeItem(LOGIN_ROLE_KEY);
     }
 
-    if (navigation.page === 'public' || navigation.page === 'gallery' || navigation.page === 'student') {
+    if (navigation.page === 'public' || navigation.page === 'gallery' || navigation.page === 'student' || navigation.page === 'registration') {
       setCurrentRole('public');
       setPendingLoginRole(null);
       return;
@@ -208,7 +242,8 @@ export default function App() {
     replace = false,
     user: AuthenticatedUser | null = authenticatedUser,
   ) => {
-    setIsRegistrationModalOpen(false);
+    if (navigation.page === 'registration') setIsRegistrationModalOpen(true);
+    else setIsRegistrationModalOpen(false);
     const currentNavigation = window.history.state?.[NAVIGATION_STATE_KEY];
     if (
       isAppNavigation(currentNavigation) &&
@@ -222,11 +257,7 @@ export default function App() {
       ...(window.history.state ?? {}),
       [NAVIGATION_STATE_KEY]: navigation,
     };
-    const nextPath = navigation.page === 'gallery'
-      ? '/gallery'
-      : navigation.page === 'student'
-        ? '/student-dashboard'
-        : '/';
+    const nextPath = slugForNavigation(navigation);
     if (replace) {
       window.history.replaceState(nextHistoryState, '', nextPath);
     } else {
@@ -280,13 +311,9 @@ export default function App() {
     const existingNavigation = window.history.state?.[NAVIGATION_STATE_KEY];
     if (!isAppNavigation(existingNavigation)) {
       const savedLoginRole = sessionStorage.getItem(LOGIN_ROLE_KEY);
-      const initialNavigation: AppNavigation = isAuthRole(savedLoginRole)
+        const initialNavigation: AppNavigation = isAuthRole(savedLoginRole)
         ? { page: 'login', role: savedLoginRole }
-        : window.location.pathname === '/gallery'
-          ? { page: 'gallery' }
-          : window.location.pathname === '/student-dashboard'
-            ? { page: 'student' }
-            : { page: 'public' };
+        : navigationForPath(window.location.pathname);
       window.history.replaceState(
         {
           ...(window.history.state ?? {}),
@@ -294,7 +321,10 @@ export default function App() {
         },
         '',
       );
+      const adminPathMatch = window.location.pathname.match(/^\/admin\/(dashboard|employees|gallery|registrations|schools|notices|exams)$/);
+      if (adminPathMatch) setAdminView(adminPathMatch[1] as AdminView);
       applyNavigation(initialNavigation);
+      if (initialNavigation.page === 'registration') setIsRegistrationModalOpen(true);
     }
 
     const handlePopState = (event: PopStateEvent) => {
@@ -427,13 +457,13 @@ export default function App() {
       {!pendingLoginRole && <NoticeTicker
         notices={notices}
         lang={lang}
-        onNoticeClick={() => setIsResultModalOpen(true)}
+        onNoticeClick={(notice) => setSelectedNotice(notice)}
       />}
 
       {isRegistrationModalOpen && (
         <RegistrationCardModal
           isOpen={true}
-          onClose={() => setIsRegistrationModalOpen(false)}
+          onClose={() => { setIsRegistrationModalOpen(false); if (window.location.pathname === '/student-registration') navigateTo({ page: 'public' }); }}
           lang={lang}
         />
       )}
@@ -473,13 +503,14 @@ export default function App() {
           <PublicPortal
             lang={lang}
             notices={notices}
+            onNoticeClick={(notice) => setSelectedNotice(notice)}
             onSelectRole={handleSelectRole}
             onOpenResultModal={() => setIsResultModalOpen(true)}
             onOpenCertModal={() => {
               setSelectedCertData(null);
               setIsCertModalOpen(true);
             }}
-            onOpenRegistrationModal={() => setIsRegistrationModalOpen(true)}
+            onOpenRegistrationModal={() => navigateTo({ page: 'registration' })}
             canManageAttendance={canManageAttendance}
             onOpenAttendanceModal={openAttendanceModal}
             onOpenGrievance={() => setIsGrievanceModalOpen(true)}
@@ -492,13 +523,14 @@ export default function App() {
           <PublicPortal
             lang={lang}
             notices={notices}
+            onNoticeClick={(notice) => setSelectedNotice(notice)}
             onSelectRole={handleSelectRole}
             onOpenResultModal={() => setIsResultModalOpen(true)}
             onOpenCertModal={() => {
               setSelectedCertData(null);
               setIsCertModalOpen(true);
             }}
-            onOpenRegistrationModal={() => setIsRegistrationModalOpen(true)}
+            onOpenRegistrationModal={() => navigateTo({ page: 'registration' })}
             canManageAttendance={canManageAttendance}
             onOpenAttendanceModal={openAttendanceModal}
             onOpenGrievance={() => setIsGrievanceModalOpen(true)}
@@ -630,6 +662,13 @@ export default function App() {
       />}
 
       {/* Interactive Modals */}
+      <NoticeModal
+        isOpen={selectedNotice !== null}
+        notice={selectedNotice}
+        lang={lang}
+        onClose={() => setSelectedNotice(null)}
+      />
+
       <ResultModal
         isOpen={isResultModalOpen}
         onClose={() => setIsResultModalOpen(false)}

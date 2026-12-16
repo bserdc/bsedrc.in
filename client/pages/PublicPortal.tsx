@@ -47,6 +47,7 @@ import {
 interface Props {
   lang: 'hi' | 'en';
   notices: NoticeItem[];
+  onNoticeClick: (notice: NoticeItem) => void;
   onSelectRole: (role: PortalRole) => void;
   onOpenResultModal: () => void;
   onOpenCertModal: () => void;
@@ -62,6 +63,7 @@ interface Props {
 export const PublicPortal: React.FC<Props> = ({
   lang,
   notices,
+  onNoticeClick,
   onSelectRole,
   onOpenResultModal,
   onOpenCertModal,
@@ -396,7 +398,13 @@ export const PublicPortal: React.FC<Props> = ({
               {notices.map((n) => (
                 <div
                   key={n.id}
-                  className="p-3.5 bg-slate-50 hover:bg-amber-50/50 rounded-xl border border-slate-200 transition-colors flex items-start justify-between gap-3"
+                  onClick={() => onNoticeClick(n)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') onNoticeClick(n);
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  className="w-full p-3.5 bg-slate-50 hover:bg-amber-50/50 rounded-xl border border-slate-200 transition-colors flex items-start justify-between gap-3 text-left cursor-pointer"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
@@ -415,13 +423,19 @@ export const PublicPortal: React.FC<Props> = ({
                     </span>
                   </div>
 
-                  <button
-                    onClick={() => n.pdfAttachment ? window.open(n.pdfAttachment, '_blank', 'noopener,noreferrer') : onOpenResultModal()}
-                    className="p-2 text-slate-500 hover:text-amber-700 hover:bg-white rounded-lg transition-colors cursor-pointer shrink-0"
-                    title="डाउनलोड परिपत्र"
-                  >
-                    <Download className="w-4 h-4" />
-                  </button>
+                  {n.pdfAttachment && (
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        window.open(n.pdfAttachment, '_blank', 'noopener,noreferrer');
+                      }}
+                      className="p-2 text-slate-500 hover:text-amber-700 hover:bg-white rounded-lg transition-colors cursor-pointer shrink-0"
+                      title="डाउनलोड परिपत्र"
+                    >
+                      <Download className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

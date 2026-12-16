@@ -24,6 +24,8 @@ type RegistrationRow = {
   schools: { name: string; udise_code: string | null } | null;
   payments: RegistrationPayment[] | null;
   payment_method?: string | null;
+  registration_source?: string | null;
+  registration_date?: string | null;
   blocks?: { name: string } | null;
   classes?: { name: string } | null;
 };
@@ -201,11 +203,11 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
   }, 0);
   const schoolCount = new Set(rows.map((row) => row.schools?.name).filter(Boolean)).size;
   const downloadFilteredCsv = () => {
-    const headers = ['Registration No', 'Student Name', 'Father Name', 'Mother Name', 'Date of Birth', 'Gender', 'School', 'Block', 'Class', 'Payment Method', 'Payment Status', 'Amount', 'Created At'];
+    const headers = ['Registration No', 'Student Name', 'Father Name', 'Mother Name', 'Date of Birth', 'Gender', 'School', 'Block', 'Class', 'Registration Source', 'Registration Date', 'Payment Method', 'Payment Status', 'Amount'];
     const csvValue = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
     const lines = filtered.map((row) => {
       const payment = latestPayment(row);
-      return [row.registration_no, row.name, row.father_name, row.mother_name, row.date_of_birth, row.gender, row.schools?.name, row.blocks?.name, row.classes?.name, paymentLabel(row), payment?.status, payment?.amount, payment?.created_at].map(csvValue).join(',');
+      return [row.registration_no, row.name, row.father_name, row.mother_name, row.date_of_birth, row.gender, row.schools?.name, row.blocks?.name, row.classes?.name, row.registration_source || '-', row.created_at ? new Date(row.created_at).toLocaleDateString('en-IN') : '-', paymentLabel(row), payment?.status, payment?.amount].map(csvValue).join(',');
     });
     const blob = new Blob([`\uFEFF${[headers.map(csvValue).join(','), ...lines].join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -389,6 +391,8 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
                   <th className="px-4 py-3">School</th>
                   <th className="px-4 py-3">Block</th>
                   <th className="px-4 py-3">Class</th>
+                  <th className="px-4 py-3">Registered By</th>
+                  <th className="px-4 py-3">Registration Date</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Payment</th>
                   <th className="px-4 py-3">Actions</th>
@@ -402,6 +406,8 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
                     <td className="px-4 py-3">{row.schools?.name || '-'}</td>
                     <td className="px-4 py-3">{row.blocks?.name || '-'}</td>
                     <td className="px-4 py-3">{row.classes?.name || '-'}</td>
+                    <td className="px-4 py-3 font-semibold text-indigo-700">{row.registration_source || '-'}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{row.registration_date || row.created_at ? new Date(row.registration_date || row.created_at || '').toLocaleDateString('en-IN') : '-'}</td>
                     <td className="px-4 py-3">{row.registration_status || '-'}</td>
                     <td className="px-4 py-3 font-semibold">{paymentLabel(row)}</td>
                     <td className="whitespace-nowrap px-4 py-3"><button onClick={() => { setEditing(row); setEditName(row.name || ''); setEditFather(row.father_name || ''); setEditDetails({ mother_name: row.mother_name || '', mobile: (row as any).mobile || '', date_of_birth: row.date_of_birth || '', gender: row.gender || '', category: (row as any).category || '', address: (row as any).address || '', village: (row as any).village || '', pincode: (row as any).pincode || '', session: (row as any).session || '' }); }} className="mr-3 font-bold text-blue-700">Edit</button>{latestPayment(row)?.status === 'PENDING' && <button onClick={() => void approveCashPayment(row)} className="mr-3 font-bold text-emerald-700">Mark Cash Paid</button>}<button onClick={() => void deleteRegistration(row)} className="font-bold text-red-600">Delete</button></td>
@@ -409,7 +415,7 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
                 ))}
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="p-6 text-center text-slate-500">
+                    <td colSpan={10} className="p-6 text-center text-slate-500">
                       {rows.length === 0 ? 'No registrations found.' : 'No registrations match your search.'}
                     </td>
                   </tr>

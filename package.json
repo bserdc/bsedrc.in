@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch-path=./../backend/server --watch-path=./../backend/server.ts --import tsx ./../backend/server.ts",
-    "build": "vite build",
+    "build": "vite build && node scripts/copy-spa-fallback.mjs",
     "build:backend": "esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=server.js",
     "start": "node ../backend/server.js",
     "preview": "vite preview",

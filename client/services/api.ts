@@ -92,6 +92,7 @@ export const api = {
   },
   async getMyStaff() { const res = await apiFetch(`${API_BASE}/staff/me`); const json = await res.json(); if (!res.ok || !json.success) throw new Error(json.message || 'Employee profile not found'); return json.data as Partial<StaffItem>; },
   async getMyRegistrations() { const res = await apiFetch(`${API_BASE}/student-registration/employee-submissions`); const json = await res.json(); if (!res.ok || !json.success) throw new Error(json.message || 'Unable to load registrations'); return json.data || []; },
+  async getEmployeeRegistrationList() { const res = await apiFetch(`${API_BASE}/student-registration/employee-registration-list`); const json = await res.json(); if (!res.ok || !json.success) throw new Error(json.message || 'Unable to load student registrations'); return json.data || []; },
   async updateMyRegistration(id: string, data: Record<string, unknown>) { const res = await apiFetch(`${API_BASE}/student-registration/employee-submissions/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); const json = await res.json(); if (!res.ok || !json.success) throw new Error(json.message || 'Unable to update registration'); return json.data; },
   async deleteMyRegistration(id: string) { const res = await apiFetch(`${API_BASE}/student-registration/employee-submissions/${id}`, { method: 'DELETE' }); const json = await res.json(); if (!res.ok || !json.success) throw new Error(json.message || 'Unable to delete registration'); return json; },
 

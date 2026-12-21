@@ -13,19 +13,15 @@ interface Props { isOpen: boolean; onClose: () => void; lang: 'hi' | 'en'; emplo
 
 const API_BASE = '/api';
 const blocks = ['Alamnagar','Bihariganj','Chausa','Gamharia / Gamhariya','Ghailar / Ghailarh','Gwalpara','Kumarkhand','Madhepura','Murliganj','Puraini','Shankarpur','Singheshwar','Udakishunganj'];
-const categories = ['GEN','BC-1','BC-2','OBC','SC','ST','EWS'];
 const classes = ['4th','5th','6th','7th','8th','9th','10th','11th','12th'];
 const blockIds: Record<string, string> = {}; // resolved at submit time
 
 type School = { id: string; name: string; udise_code?: string | null };
 
 export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, employeeMode = false }) => {
-  const [form, setForm] = useState<Record<string, string>>({ category: 'GEN', session: '2026-27' });
+  const [form, setForm] = useState<Record<string, string>>({ session: '2026-27' });
   const [photo, setPhoto] = useState<File | null>(null);
   const [fee, setFee] = useState<number | null>(null);
-  const [lateFee, setLateFee] = useState(0);
-  const [extendedLateCharge, setExtendedLateCharge] = useState(0);
-  const [totalFee, setTotalFee] = useState<number | null>(null);
   const [blocksApi, setBlocksApi] = useState<BlockItem[]>([]);
   const [schools, setSchools] = useState<SchoolItem[]>([]);
   const [classesApi, setClassesApi] = useState<{ id: string; name: string }[]>([]);
@@ -52,9 +48,6 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
       .then(r => r.json()).then(j => {
         if (!j.success) return;
         setFee(Number(j.data?.fee_amount_rupees ?? 0));
-        setLateFee(Number(j.data?.late_fee_rupees ?? 0));
-        setExtendedLateCharge(Number(j.data?.extended_late_charge_rupees ?? 0));
-        setTotalFee(Number(j.data?.total_fee_rupees ?? j.data?.fee_amount_rupees ?? 0));
       }).catch(() => {});
   }, [isOpen, form.exam_id, employeeMode]);
 
@@ -178,7 +171,6 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
     event.preventDefault();
     setError('');
     setMessage('');
-    if (!photo) { setMessage('Please upload student photo first.'); return; }
     const block = blocksApi.find(b => blockLabel(b) === form.block_name);
     const school = schools.find(s => s.id === form.school_id);
     if (!block) { setMessage('Select a valid block.'); return; }
@@ -192,14 +184,10 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
       body.append('date_of_birth', form.date_of_birth || '');
       body.append('session', form.session || '');
       body.append('gender', form.gender || '');
-      body.append('category', form.category || 'GEN');
-      body.append('village', form.village || '');
-      body.append('pincode', form.pincode || '');
       body.append('district_id', block.districtId);
       body.append('block_id', block.id);
       body.append('school_id', school.id);
-      if (!form.exam_id) { setMessage('Select an exam.'); setSubmitting(false); return; }
-      body.append('exam_id', form.exam_id);
+      if (form.exam_id) body.append('exam_id', form.exam_id);
       const classRecord = classesApi.find(c => c.name === form.class_name);
       if (!classRecord) { setMessage('Select a valid class.'); setSubmitting(false); return; }
       body.append('class_id', classRecord.id);
@@ -225,12 +213,10 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
 
   const fields: [string, string, boolean, string][] = [
     ['name', 'Student Name', true, 'text'],
-    ['father_name', 'Father Name', false, 'text'],
-    ['mother_name', 'Mother Name', false, 'text'],
+    ['father_name', 'Father Name', true, 'text'],
+    ['mother_name', 'Mother Name', true, 'text'],
     ['date_of_birth', 'Date of Birth', false, 'date'],
-    ['session', 'Session', true, 'text'],
-    ['village', 'Village', false, 'text'],
-    ['pincode', 'Pincode', false, 'text'],
+    ['session', 'Session', false, 'text'],
   ];
   const inputCls = 'mt-1 w-full rounded-xl border p-3 font-normal';
 
@@ -244,7 +230,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
                 <ShieldCheck className="mr-2 inline h-4 w-4" />BSEDRC Secure Registration
               </p>
               <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-5xl">{lang === 'hi' ? 'छात्र पंजीकरण केंद्र' : 'Student Registration Center'}</h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100">Complete the candidate details, upload a clear photo and submit the registration securely.</p>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100">Complete the required candidate details and submit the registration securely. A photo is optional for submission.</p>
             </div>
             <button type="button" onClick={onClose} className="w-fit rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold backdrop-blur transition hover:bg-white/20">← Home</button>
           </div>
@@ -280,7 +266,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
               <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">Secure form</span>
             </div>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <label className="text-sm font-bold sm:col-span-2">Exam<select required value={form.exam_id || ''} onChange={e => { const exam = exams.find(item => String(item.id) === String(e.target.value)); const block = blocksApi.find(item => String(item.id) === String(exam?.block_id)); setForm(current => ({ ...current, exam_id: e.target.value, block_name: block ? blockLabel(block) : current.block_name, district_id: block?.districtId || current.district_id, school_id: '' })); }} className={inputCls}><option value="">Select Exam</option>{exams.map(exam => <option key={exam.id} value={String(exam.id)}>{exam.name}{exam.exam_date ? ` — ${exam.exam_date}` : ''}</option>)}</select></label>
+              <label className="text-sm font-bold sm:col-span-2">Exam (optional)<select value={form.exam_id || ''} onChange={e => { const exam = exams.find(item => String(item.id) === String(e.target.value)); const block = blocksApi.find(item => String(item.id) === String(exam?.block_id)); setForm(current => ({ ...current, exam_id: e.target.value, block_name: block ? blockLabel(block) : current.block_name, district_id: block?.districtId || current.district_id, school_id: '' })); }} className={inputCls}><option value="">Select Exam</option>{exams.map(exam => <option key={exam.id} value={String(exam.id)}>{exam.name}{exam.exam_date ? ` — ${exam.exam_date}` : ''}</option>)}</select></label>
               {fields.map(([key, label, required, type]) => (
                 <label className="text-sm font-bold" key={key}>
                   {label}
@@ -292,12 +278,6 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
                 <select required value={form.gender || ''} onChange={e => set('gender', e.target.value)} className={inputCls}>
                   <option value="">Select</option>
                   <option>Male</option><option>Female</option><option>Other</option>
-                </select>
-              </label>
-              <label className="text-sm font-bold">
-                Category
-                <select value={form.category} onChange={e => set('category', e.target.value)} className={inputCls}>
-                  {categories.map(c => <option key={c}>{c}</option>)}
                 </select>
               </label>
               <label className="text-sm font-bold">
@@ -330,18 +310,19 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
 
           <aside className="space-y-5">
             <div id="candidate-photo" className="rounded-[2rem] border border-white/70 bg-white/90 p-6 shadow-xl shadow-slate-300/30 backdrop-blur">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">Step 02</p><h3 className="mt-1 text-xl font-black text-slate-950">Candidate photo <span className="text-rose-500">*</span></h3>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">Step 02</p><h3 className="mt-1 text-xl font-black text-slate-950">Candidate photo <span className="text-slate-400">(optional)</span></h3>
               <label className="mt-5 flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/60 p-8 text-center transition hover:border-blue-500 hover:bg-blue-50">
                 <Upload className="text-blue-600" />
                 <span className="mt-2 font-bold">{photo ? photo.name : 'Upload photo'}</span>
-                <input type="file" accept="image/jpeg,image/png" onChange={e => setPhoto(e.target.files?.[0] || null)} className="hidden" />
+                <input type="file" accept="image/jpeg,image/png" capture="environment" onChange={e => setPhoto(e.target.files?.[0] || null)} className="hidden" />
               </label>
+              <p className="mt-2 text-xs text-slate-500">Photo optional है। Photo न होने पर card में photo section नहीं दिखेगा। Mobile पर button दबाने से camera खुल सकता है।</p>
               {photo && <img src={URL.createObjectURL(photo)} alt="Student preview" className="mx-auto mt-4 h-28 w-24 rounded-lg object-cover" />}
             </div>
 
             <div id="registration-payment" className={`rounded-[2rem] border p-6 shadow-xl ${employeeMode ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50'}`}>
               {employeeMode ? <><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Employee submission</p><p className="mt-2 text-sm font-semibold text-emerald-800">Payment is not required. Cash payment has already been collected.</p></> : <><p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-700">Registration fee</p><b className="mt-2 block text-4xl text-slate-950">{fee !== null ? `₹${fee.toLocaleString('en-IN')}` : 'Registration fee unavailable'}</b></>}
-              {!employeeMode && <div className="mt-3 space-y-1 text-xs text-slate-600"><div>Registration Fee: ₹{fee ?? 0}</div>{lateFee > 0 && <div>Late Fee (1–5 days): ₹{lateFee}</div>}{extendedLateCharge > 0 && <div>Extended Late Charge (after 5 days): ₹{extendedLateCharge}</div>}<div className="font-bold text-slate-900">Total Payable: ₹{totalFee ?? fee ?? 0}</div></div>}
+              {!employeeMode && <div className="mt-3 text-xs font-bold text-slate-900">Registration Fee: ₹{fee ?? 0}</div>}
               <button disabled={submitting} className="mt-5 w-full rounded-xl bg-slate-950 px-4 py-4 font-bold text-white disabled:opacity-50 cursor-pointer">
                 {submitting ? 'Submitting…' : employeeMode ? 'Submit Registration' : 'Pay & Submit'}
               </button>

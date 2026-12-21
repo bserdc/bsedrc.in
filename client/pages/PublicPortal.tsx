@@ -558,7 +558,7 @@ export const PublicPortal: React.FC<Props> = ({
               const el = document.getElementById('admit-card-search');
               if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }}
-            className="p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-amber-400 transition-all cursor-pointer group"
+            className="order-2 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-amber-400 transition-all cursor-pointer group"
           >
             <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center mb-4 group-hover:bg-amber-600 group-hover:text-white transition-colors">
               <ShieldCheck className="w-6 h-6" />
@@ -578,7 +578,7 @@ export const PublicPortal: React.FC<Props> = ({
           {/* Card 2: Result Portal */}
           <div
             onClick={onOpenResultModal}
-            className="p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-blue-400 transition-all cursor-pointer group"
+            className="order-3 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-blue-400 transition-all cursor-pointer group"
           >
             <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center mb-4 group-hover:bg-blue-600 group-hover:text-white transition-colors">
               <FileText className="w-6 h-6" />
@@ -598,7 +598,7 @@ export const PublicPortal: React.FC<Props> = ({
           {/* Card 3: Registration Certificate */}
           <div
             onClick={onOpenRegistrationModal}
-            className="p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-emerald-400 transition-all cursor-pointer group"
+            className="order-1 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-emerald-400 transition-all cursor-pointer group"
           >
             <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-4 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
               <Award className="w-6 h-6" />
@@ -637,45 +637,6 @@ export const PublicPortal: React.FC<Props> = ({
             </div>
           )}
 
-          {/* Card 5: School & Teacher Portal */}
-          <div
-            onClick={() => onSelectRole('school')}
-            className="p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-violet-400 transition-all cursor-pointer group"
-          >
-            <div className="w-12 h-12 rounded-xl bg-violet-50 text-violet-700 flex items-center justify-center mb-4 group-hover:bg-violet-600 group-hover:text-white transition-colors">
-              <Building className="w-6 h-6" />
-            </div>
-            <h3 className="text-base font-bold text-slate-900 group-hover:text-violet-800 transition-colors">
-              विद्यालय संबद्धता एवं मार्क्स प्रविष्टि
-            </h3>
-            <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-              विद्यालय लॉगिन, छात्र आवेदन सत्यापन, सैद्धांतिक/प्रायोगिक अंक प्रविष्टि एवं मूल्यांकन।
-            </p>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-violet-700">
-              <span>विद्यालय लॉगिन</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </div>
-
-          {/* Card 6: Grievance Redressal */}
-          <div
-            onClick={onOpenGrievance}
-            className="p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-red-400 transition-all cursor-pointer group"
-          >
-            <div className="w-12 h-12 rounded-xl bg-red-50 text-red-700 flex items-center justify-center mb-4 group-hover:bg-red-600 group-hover:text-white transition-colors">
-              <MessageSquare className="w-6 h-6" />
-            </div>
-            <h3 className="text-base font-bold text-slate-900 group-hover:text-red-800 transition-colors">
-              ऑनलाइन शिकायत एवं सहायता केंद्र
-            </h3>
-            <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-              प्रवेश पत्र संशोधन, अंकपत्र त्रुटि सुधार अथवा सामान्य पूछताछ हेतु ऑनलाइन टिकट दर्ज करें।
-            </p>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-red-700">
-              <span>शिकायत दर्ज करें</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </div>
         </div>
 
         {/* Admit Card Search Section (Card 1) */}

@@ -18,6 +18,7 @@ import { AdminSectionPage } from './pages/AdminSectionPage';
 import { RegistrationDashboard } from './pages/RegistrationDashboard';
 import { ExamManagement } from './pages/ExamManagement';
 import { AdminContentPage } from './pages/AdminContentPage';
+import { AdminDataRecovery } from './pages/AdminDataRecovery';
 import { SchoolManagement } from './pages/SchoolManagement';
 import { DistrictPortal } from './pages/DistrictPortal';
 import { BlockPortal } from './pages/BlockPortal';
@@ -175,7 +176,7 @@ export default function App() {
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
   const [auditLogsError, setAuditLogsError] = useState('');
   const [loading, setLoading] = useState(true);
-  const adminViews = ['dashboard', 'employees', 'gallery', 'registrations', 'schools', 'notices', 'exams'] as const;
+  const adminViews = ['dashboard', 'employees', 'gallery', 'registrations', 'schools', 'notices', 'exams', 'recovery'] as const;
   type AdminView = typeof adminViews[number];
   const [adminView, setAdminView] = useState<AdminView>(() => {
     const saved = sessionStorage.getItem('bsedrc.adminView');
@@ -552,6 +553,7 @@ export default function App() {
                   ['schools', 'Schools'],
                   ['notices', 'Notices'],
                   ['exams', 'Exams'],
+                  ['recovery', 'Recycle Bin'],
                 ] as const).map(([view, label]) => (
                   <button
                     key={view}
@@ -570,7 +572,7 @@ export default function App() {
             )}
             {currentRole === 'admin' && (
               <>
-              {adminView === 'exams' ? <ExamManagement onBack={() => setAdminView('dashboard')} /> : adminView === 'notices' ? <AdminContentPage section="notices" onBack={() => setAdminView('dashboard')} /> : adminView === 'employees' || adminView === 'gallery' ? (
+              {adminView === 'recovery' ? <AdminDataRecovery onBack={() => setAdminView('dashboard')} /> : adminView === 'exams' ? <ExamManagement onBack={() => setAdminView('dashboard')} /> : adminView === 'notices' ? <AdminContentPage section="notices" onBack={() => setAdminView('dashboard')} /> : adminView === 'employees' || adminView === 'gallery' ? (
                 <AdminSectionPage
                   section={adminView}
                   onBack={() => setAdminView('dashboard')}

@@ -56,7 +56,7 @@ export const api = {
   async getMetrics(): Promise<DashboardMetrics> {
     const res = await apiFetch(`${API_BASE}/stats`);
     const json = await res.json();
-    return json.data;
+    return [{ id: 'ALL_BLOCKS', nameEn: 'All Blocks', nameHi: 'सभी प्रखंड', districtName: 'All Districts', districtId: '' } as BlockItem, ...(json.data || [])];
   },
 
   async getDistricts(): Promise<DistrictItem[]> {

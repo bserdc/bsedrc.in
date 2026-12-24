@@ -110,6 +110,7 @@ export default function App() {
 
   // Modals
   const [isResultModalOpen, setIsResultModalOpen] = useState(false);
+  const [resultSearchInputs, setResultSearchInputs] = useState({ registrationNo: '', rollNo: '' });
   const [isCertModalOpen, setIsCertModalOpen] = useState(false);
   const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
   const [isAdmitCardModalOpen, setIsAdmitCardModalOpen] = useState(false);
@@ -506,7 +507,10 @@ export default function App() {
             notices={notices}
             onNoticeClick={(notice) => setSelectedNotice(notice)}
             onSelectRole={handleSelectRole}
-            onOpenResultModal={() => setIsResultModalOpen(true)}
+            onOpenResultModal={(registrationNo, rollNo) => {
+              setResultSearchInputs({ registrationNo: registrationNo || '', rollNo: rollNo || '' });
+              setIsResultModalOpen(true);
+            }}
             onOpenCertModal={() => {
               setSelectedCertData(null);
               setIsCertModalOpen(true);
@@ -526,7 +530,10 @@ export default function App() {
             notices={notices}
             onNoticeClick={(notice) => setSelectedNotice(notice)}
             onSelectRole={handleSelectRole}
-            onOpenResultModal={() => setIsResultModalOpen(true)}
+            onOpenResultModal={(registrationNo, rollNo) => {
+              setResultSearchInputs({ registrationNo: registrationNo || '', rollNo: rollNo || '' });
+              setIsResultModalOpen(true);
+            }}
             onOpenCertModal={() => {
               setSelectedCertData(null);
               setIsCertModalOpen(true);
@@ -676,6 +683,8 @@ export default function App() {
         onClose={() => setIsResultModalOpen(false)}
         lang={lang}
         onOpenCert={handleOpenCertWithNo}
+        initialRegistrationNo={resultSearchInputs.registrationNo}
+        initialRollNo={resultSearchInputs.rollNo}
       />
 
       <CertificateModal

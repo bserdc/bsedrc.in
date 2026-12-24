@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Search, FileText, Printer, Download, Award, CheckCircle2 } from 'lucide-react';
 import { StudentResultItem } from '../types';
 import { api } from '../services/api';
@@ -9,6 +9,8 @@ interface Props {
   onClose: () => void;
   lang: 'hi' | 'en';
   onOpenCert?: (certNo: string) => void;
+  initialRegistrationNo?: string;
+  initialRollNo?: string;
 }
 
 export const ResultModal: React.FC<Props> = ({
@@ -16,21 +18,36 @@ export const ResultModal: React.FC<Props> = ({
   onClose,
   lang,
   onOpenCert,
+  initialRegistrationNo,
+  initialRollNo,
 }) => {
-  const [registrationNo, setRegistrationNo] = useState('BSE-2026-APP-894211');
-  const [rollNo, setRollNo] = useState('260012');
+  const [registrationNo, setRegistrationNo] = useState('');
+  const [rollNo, setRollNo] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<StudentResultItem | null>(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    setRegistrationNo(initialRegistrationNo || '');
+    setRollNo(initialRollNo || '');
+    setResult(null);
+    setError(null);
+  }, [isOpen, initialRegistrationNo, initialRollNo]);
+
   if (!isOpen) return null;
 
-  const handleSearch = async (e?: React.FormEvent) => {
+  const handleSearch = async (
+    e?: React.FormEvent,
+    searchRegistrationNo = registrationNo,
+    searchRollNo = rollNo,
+  ) => {
     if (e) e.preventDefault();
     setLoading(true);
     setError(null);
+    setResult(null);
     try {
-      const data = await api.searchResult(registrationNo.trim(), rollNo.trim());
+      const data = await api.searchResult(searchRegistrationNo.trim(), searchRollNo.trim());
       setResult(data);
     } catch (err: any) {
       setError(err.message || 'परिणाम नहीं मिला। कृपया रोल कोड और रोल नंबर जांचें।');
@@ -45,7 +62,7 @@ export const ResultModal: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="bg-white rounded-3xl max-w-4xl w-full shadow-[0_25px_80px_rgba(15,23,42,0.22)] border border-blue-100 overflow-hidden flex flex-col max-h-[92vh] ring-1 ring-white/70">
         {/* Modal Header */}
         <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -107,9 +124,11 @@ export const ResultModal: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => {
-                setRegistrationNo('BSE-2026-APP-894211');
-                setRollNo('260012');
-                handleSearch();
+                const sampleRegistrationNo = 'BSE-2026-APP-894211';
+                const sampleRollNo = '260012';
+                setRegistrationNo(sampleRegistrationNo);
+                setRollNo(sampleRollNo);
+                void handleSearch(undefined, sampleRegistrationNo, sampleRollNo);
               }}
               className="px-3 py-2 text-xs text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 cursor-pointer font-medium"
             >
@@ -149,7 +168,7 @@ export const ResultModal: React.FC<Props> = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-y-2 gap-x-6 text-xs text-slate-700 pt-3">
                   <div>
                     <span className="text-slate-400">विद्यार्थी का नाम:</span>{' '}
-                    <strong className="text-slate-900">{result.studentNameHi} ({result.studentNameEn})</strong>
+                    <strong className="text-slate-900">{result.studentNameHi}{result.studentNameEn && result.studentNameEn !== result.studentNameHi ? ` (${result.studentNameEn})` : ''}</strong>
                   </div>
                   <div>
                     <span className="text-slate-400">पंजीकरण संख्या / रोल नंबर:</span>{' '}
@@ -189,6 +208,13 @@ export const ResultModal: React.FC<Props> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
+                    {result.subjects.length === 0 && (
+                      <tr>
+                        <td colSpan={7} className="py-4 px-3 text-center text-slate-500">
+                          विषयवार अंक उपलब्ध नहीं हैं।
+                        </td>
+                      </tr>
+                    )}
                     {result.subjects.map((sub) => (
                       <tr key={sub.code} className="hover:bg-slate-50">
                         <td className="py-2 px-3 font-mono text-slate-500">{sub.code}</td>
@@ -240,40 +266,44 @@ export const ResultModal: React.FC<Props> = ({
                   </div>
                 </div>
 
-                <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-blue-800">
-                    मेधा श्रेणी (Merit Rank)
+                {(result.rankState > 0 || result.rankDistrict > 0) && (
+                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-blue-800">
+                      मेधा श्रेणी (Merit Rank)
+                    </div>
+                    <div className="text-sm font-bold text-blue-950 mt-0.5">
+                      राज्य स्तर: <span className="text-blue-700 font-mono">#{result.rankState}</span> · जिला: <span className="text-blue-700 font-mono">#{result.rankDistrict}</span>
+                    </div>
                   </div>
-                  <div className="text-sm font-bold text-blue-950 mt-0.5">
-                    राज्य स्तर: <span className="text-blue-700 font-mono">#{result.rankState}</span> · जिला: <span className="text-blue-700 font-mono">#{result.rankDistrict}</span>
-                  </div>
-                </div>
+                )}
 
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between">
-                  <div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
-                      डिजिटल प्रमाणपत्र
+                {result.certificateNo && (
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between">
+                    <div>
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
+                        डिजिटल प्रमाणपत्र
+                      </div>
+                      <div className="text-xs font-mono font-bold text-amber-900 mt-0.5 truncate max-w-[150px]">
+                        {result.certificateNo}
+                      </div>
                     </div>
-                    <div className="text-xs font-mono font-bold text-amber-900 mt-0.5 truncate max-w-[150px]">
-                      {result.certificateNo}
-                    </div>
+                    {onOpenCert && (
+                      <button
+                        onClick={() => onOpenCert(result.certificateNo)}
+                        className="px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold cursor-pointer"
+                      >
+                        सत्यापित करें
+                      </button>
+                    )}
                   </div>
-                  {onOpenCert && (
-                    <button
-                      onClick={() => onOpenCert(result.certificateNo)}
-                      className="px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold cursor-pointer"
-                    >
-                      सत्यापित करें
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center p-12 text-center text-slate-500">
               <FileText className="w-12 h-12 text-slate-300 mb-3" />
               <p className="text-sm font-semibold">
-                अंक-तालिका देखने के लिए कृपया रोल कोड व रोल नंबर दर्ज करें
+                अंक-तालिका देखने के लिए कृपया पंजीकरण संख्या और रोल नंबर दर्ज करें
               </p>
             </div>
           )}

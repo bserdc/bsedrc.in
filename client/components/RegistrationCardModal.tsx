@@ -21,6 +21,8 @@ type School = { id: string; name: string; udise_code?: string | null };
 export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, employeeMode = false }) => {
   const [form, setForm] = useState<Record<string, string>>({ session: '2026-27' });
   const [photo, setPhoto] = useState<File | null>(null);
+  const [cropSource, setCropSource] = useState<File | null>(null);
+  const [photoPickerOpen, setPhotoPickerOpen] = useState(false);
   const [fee, setFee] = useState<number | null>(null);
   const [blocksApi, setBlocksApi] = useState<BlockItem[]>([]);
   const [schools, setSchools] = useState<SchoolItem[]>([]);
@@ -32,6 +34,8 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
   const [error, setError] = useState('');
 
   const set = (key: string, value: string) => setForm(current => ({ ...current, [key]: value }));
+  const selectPhoto = (file?: File) => { if (file && file.type.startsWith('image/')) { setCropSource(file); setPhotoPickerOpen(false); } };
+  const cropPhoto = () => { if (!cropSource) return; const image = new Image(); image.onload = () => { const size = Math.min(image.width, image.height); const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size; canvas.getContext('2d')?.drawImage(image, (image.width - size) / 2, (image.height - size) / 2, size, size, 0, 0, size, size); canvas.toBlob(blob => { if (blob) setPhoto(new File([blob], cropSource.name, { type: cropSource.type || 'image/jpeg' })); setCropSource(null); }, cropSource.type || 'image/jpeg', 0.92); }; image.src = URL.createObjectURL(cropSource); };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -43,13 +47,13 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || !form.exam_id || employeeMode) return;
-    apiFetch(`${API_BASE}/student-registration/fee?exam_id=${encodeURIComponent(form.exam_id)}`, { cache: 'no-store' })
+    if (!isOpen || employeeMode || !form.class_name) return;
+    apiFetch(`${API_BASE}/student-registration/fee?${form.exam_id ? `exam_id=${encodeURIComponent(form.exam_id)}&` : ''}class_name=${encodeURIComponent(form.class_name)}`, { cache: 'no-store' })
       .then(r => r.json()).then(j => {
         if (!j.success) return;
         setFee(Number(j.data?.fee_amount_rupees ?? 0));
       }).catch(() => {});
-  }, [isOpen, form.exam_id, employeeMode]);
+  }, [isOpen, form.exam_id, form.class_name, employeeMode]);
 
   useEffect(() => {
     const selectedExam = exams.find(exam => exam.id === form.exam_id);
@@ -218,7 +222,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
     ['date_of_birth', 'Date of Birth', false, 'date'],
     ['session', 'Session', false, 'text'],
   ];
-  const inputCls = 'mt-1 w-full rounded-xl border p-3 font-normal';
+  const inputCls = 'mt-1 w-full rounded-xl border border-slate-200 bg-white/80 p-3 font-normal text-slate-800 shadow-sm outline-none transition duration-300 placeholder:text-slate-400 hover:border-blue-300 hover:shadow-md focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100';
 
   return (
     <section className={`${employeeMode ? 'fixed inset-0 z-[100] overflow-y-auto' : 'min-h-screen'} bg-[radial-gradient(circle_at_top,#e0f2fe_0,#f8fafc_42%,#eef2ff_100%)] pb-16`}>
@@ -259,14 +263,14 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
           <a href="#candidate-photo" className="rounded-xl px-3 py-3 text-center text-xs font-bold text-slate-600 hover:bg-blue-50 sm:text-sm">2. Photo</a>
           <a href="#registration-payment" className="rounded-xl px-3 py-3 text-center text-xs font-bold text-slate-600 hover:bg-blue-50 sm:text-sm">3. Submit &amp; Pay</a>
         </div>
-        <form onSubmit={submit} className="mt-6 grid gap-6 lg:grid-cols-[1fr_300px]">
+        <form onSubmit={submit} className="mt-6 grid gap-6 lg:grid-cols-[1fr_300px] animate-[fadeIn_.35s_ease-out]">
           <div id="candidate-details" className="rounded-[2rem] border border-white/70 bg-white/90 p-6 shadow-xl shadow-slate-300/30 backdrop-blur sm:p-8">
             <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-5">
               <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">Step 01</p><h2 className="mt-1 text-2xl font-black text-slate-950">Candidate particulars</h2></div>
               <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">Secure form</span>
             </div>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <label className="text-sm font-bold sm:col-span-2">Exam (optional)<select value={form.exam_id || ''} onChange={e => { const exam = exams.find(item => String(item.id) === String(e.target.value)); const block = blocksApi.find(item => String(item.id) === String(exam?.block_id)); setForm(current => ({ ...current, exam_id: e.target.value, block_name: block ? blockLabel(block) : current.block_name, district_id: block?.districtId || current.district_id, school_id: '' })); }} className={inputCls}><option value="">Select Exam</option>{exams.map(exam => <option key={exam.id} value={String(exam.id)}>{exam.name}{exam.exam_date ? ` — ${exam.exam_date}` : ''}</option>)}</select></label>
+              <label className="text-sm font-bold sm:col-span-2">Exam (optional)<select value={form.exam_id || ''} onChange={e => { const exam = exams.find(item => String(item.id) === String(e.target.value)); const block = blocksApi.find(item => String(item.id) === String(exam?.block_id)); setForm(current => ({ ...current, exam_id: e.target.value, block_name: block ? blockLabel(block) : current.block_name, district_id: block?.districtId || current.district_id, school_id: '' })); }} className={inputCls}><option value="">Select Exam</option>{exams.map(exam => <option key={exam.id} value={String(exam.id)}>{exam.name}{exam.block_name ? ` — प्रखंड: ${exam.block_name}` : ' — सभी प्रखंड'}{exam.exam_date ? ` — ${exam.exam_date}` : ''}</option>)}</select></label>
               {fields.map(([key, label, required, type]) => (
                 <label className="text-sm font-bold" key={key}>
                   {label}
@@ -309,21 +313,19 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
           </div>
 
           <aside className="space-y-5">
-            <div id="candidate-photo" className="rounded-[2rem] border border-white/70 bg-white/90 p-6 shadow-xl shadow-slate-300/30 backdrop-blur">
+            <div id="candidate-photo" className="rounded-[2rem] border border-white/80 bg-white/80 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.10)] backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_55px_rgba(37,99,235,0.14)]">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">Step 02</p><h3 className="mt-1 text-xl font-black text-slate-950">Candidate photo <span className="text-slate-400">(optional)</span></h3>
-              <label className="mt-5 flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/60 p-8 text-center transition hover:border-blue-500 hover:bg-blue-50">
-                <Upload className="text-blue-600" />
-                <span className="mt-2 font-bold">{photo ? photo.name : 'Upload photo'}</span>
-                <input type="file" accept="image/jpeg,image/png" capture="environment" onChange={e => setPhoto(e.target.files?.[0] || null)} className="hidden" />
-              </label>
-              <p className="mt-2 text-xs text-slate-500">Photo optional है। Photo न होने पर card में photo section नहीं दिखेगा। Mobile पर button दबाने से camera खुल सकता है।</p>
+              <button type="button" onClick={() => setPhotoPickerOpen(true)} className="group relative mt-5 flex w-full items-center gap-4 overflow-hidden rounded-2xl border border-blue-200/80 bg-gradient-to-br from-white via-blue-50 to-indigo-50 p-4 text-left shadow-[0_12px_30px_rgba(37,99,235,0.12)] transition duration-300 hover:-translate-y-1 hover:border-blue-400 hover:shadow-[0_18px_35px_rgba(37,99,235,0.2)]"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 p-2 shadow-lg shadow-blue-600/25"><img src="/assets/camera.svg" alt="Camera" className="h-full w-full" /></span><span><strong className="block text-sm text-slate-900">{photo ? 'Photo बदलें' : 'Photo upload करें'}</strong><small className="text-xs text-slate-500">Gallery या camera से photo चुनें</small></span><span className="ml-auto text-xl text-blue-600 transition group-hover:translate-x-1">→</span></button>
+              <p className="mt-2 text-xs text-slate-500">Photo optional है। Photo चुनने के बाद crop करके save करें।</p>
+              {cropSource && <div className="mt-4 rounded-xl border bg-slate-50 p-3"><p className="text-sm font-bold">Photo crop करें</p><img src={URL.createObjectURL(cropSource)} alt="Crop preview" className="mx-auto mt-2 h-48 w-48 rounded-lg object-cover" /><button type="button" onClick={cropPhoto} className="mt-3 w-full rounded-lg bg-blue-700 px-3 py-2 text-sm font-bold text-white">Crop करके उपयोग करें</button></div>}
+              {photoPickerOpen && <div className="fixed inset-0 z-[120] flex items-end justify-center bg-slate-950/50 p-3 backdrop-blur-sm sm:items-center"><div className="w-full max-w-sm animate-[fadeIn_.2s_ease-out] rounded-3xl bg-white p-5 shadow-2xl"><div className="mb-5 flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-widest text-blue-600">Student photo</p><h4 className="text-lg font-black text-slate-950">Photo कहाँ से लें?</h4></div><button type="button" onClick={() => setPhotoPickerOpen(false)} className="rounded-full bg-slate-100 px-3 py-1 text-xl text-slate-500">×</button></div><div className="grid grid-cols-2 gap-3"><label className="cursor-pointer rounded-2xl border border-blue-100 bg-blue-50 p-5 text-center transition hover:-translate-y-1 hover:border-blue-400 hover:shadow-md"><span className="text-3xl">🖼️</span><strong className="mt-2 block text-sm">Gallery</strong><small className="text-xs text-slate-500">Existing photo चुनें</small><input type="file" accept="image/jpeg,image/png" onChange={e => selectPhoto(e.target.files?.[0])} className="hidden" /></label><label className="cursor-pointer rounded-2xl border border-indigo-100 bg-indigo-50 p-5 text-center transition hover:-translate-y-1 hover:border-indigo-400 hover:shadow-md"><span className="text-3xl">📷</span><strong className="mt-2 block text-sm">Camera</strong><small className="text-xs text-slate-500">नई photo लें</small><input type="file" accept="image/jpeg,image/png" capture="environment" onChange={e => selectPhoto(e.target.files?.[0])} className="hidden" /></label></div><p className="mt-4 text-center text-[11px] text-slate-400">Photo लेने के बाद crop option मिलेगा</p></div></div>}
               {photo && <img src={URL.createObjectURL(photo)} alt="Student preview" className="mx-auto mt-4 h-28 w-24 rounded-lg object-cover" />}
             </div>
 
-            <div id="registration-payment" className={`rounded-[2rem] border p-6 shadow-xl ${employeeMode ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50'}`}>
+            <div id="registration-payment" className={`rounded-[2rem] border p-6 shadow-[0_18px_45px_rgba(15,23,42,0.10)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_55px_rgba(245,158,11,0.18)] ${employeeMode ? 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white' : 'border-amber-200 bg-gradient-to-br from-amber-50 via-orange-50 to-white'}`}>
               {employeeMode ? <><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Employee submission</p><p className="mt-2 text-sm font-semibold text-emerald-800">Payment is not required. Cash payment has already been collected.</p></> : <><p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-700">Registration fee</p><b className="mt-2 block text-4xl text-slate-950">{fee !== null ? `₹${fee.toLocaleString('en-IN')}` : 'Registration fee unavailable'}</b></>}
               {!employeeMode && <div className="mt-3 text-xs font-bold text-slate-900">Registration Fee: ₹{fee ?? 0}</div>}
-              <button disabled={submitting} className="mt-5 w-full rounded-xl bg-slate-950 px-4 py-4 font-bold text-white disabled:opacity-50 cursor-pointer">
+              <button disabled={submitting} className="group relative mt-5 w-full overflow-hidden rounded-xl bg-gradient-to-r from-slate-950 via-blue-950 to-indigo-950 px-4 py-4 font-bold text-white shadow-lg shadow-blue-950/20 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-900/30 disabled:cursor-not-allowed disabled:opacity-50">
                 {submitting ? 'Submitting…' : employeeMode ? 'Submit Registration' : 'Pay & Submit'}
               </button>
             </div>

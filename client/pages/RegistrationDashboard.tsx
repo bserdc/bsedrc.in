@@ -58,13 +58,19 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
   const [error, setError] = useState('');
   const [resultFile, setResultFile] = useState<File | null>(null);
   const [results, setResults] = useState<any[]>([]);
+  const [resultBlock, setResultBlock] = useState('');
   const [registrationCsv, setRegistrationCsv] = useState<File | null>(null);
   const importRegistrationCsv = async () => { if (!registrationCsv) return; try { setError('CSV import हो रहा है...'); const response = await apiFetch('/api/admin-dashboard/students/import-csv', { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: registrationCsv }); const raw = await response.text(); let json: any = {}; try { json = JSON.parse(raw); } catch { /* show server response below */ } if (!response.ok || !json.success) throw new Error(json.message || raw || `CSV import failed (${response.status})`); setError(`CSV import complete: inserted ${json.data?.inserted || 0}, skipped ${json.data?.skipped || 0}. Existing registration numbers were not changed.`); setRegistrationCsv(null); await load(); } catch (e: any) { setError(e.message || 'CSV import failed'); } };
   const loadResults = async () => { try { const response = await api.admin('/results'); setResults(response.data || []); } catch {} };
+  const deleteResult = async (id: string) => { if (!window.confirm('Delete this result?')) return; await apiFetch(`/api/admin-dashboard/results/${id}`, { method: 'DELETE' }); await loadResults(); };
+  const deleteBlockResults = async () => { if (!resultBlock || !window.confirm(`Delete all results for ${resultBlock}?`)) return; const r = await apiFetch(`/api/admin-dashboard/results/block/${encodeURIComponent(resultBlock)}`, { method: 'DELETE' }); const j = await r.json(); if (!r.ok || !j.success) throw new Error(j.message || 'Delete failed'); await loadResults(); };
   const importResults = async () => { if (!resultFile) return; const response = await apiFetch('/api/admin-dashboard/results/import', { method: 'POST', headers: { 'Content-Type': resultFile.type || 'text/csv' }, body: resultFile }); const json = await response.json(); if (!response.ok || !json.success) throw new Error(json.message || 'CSV import failed'); setError(`Results imported: ${json.data?.imported || 0}`); setResultFile(null); await loadResults(); };
   const downloadCandidateTemplate = () => { const csv = 'registration_no,roll_no,exam_name,student_name,father_name,mother_name,class_name,gender,block_name,school_name,district_name,total_max,total_obtained,percentage,result_status\r\nMDP-2026-GHL-042,101,Bihar Environment Talent Exam 2026,SHRISHTI KUMARI,RAHUL KUMAR,SHOBHA KUMARI,8,FEMALE,Ghailar,KANYA M.S. SHRINAGAR,MADHEPURA,500,420,84,Pass'; const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv'})); a.download='student-result-candidate-details-template.csv'; a.click(); };
   const downloadResultTemplate = () => { const csv = ['registration_no,roll_no,exam_name,student_name,father_name,mother_name,class_name,gender,block_name,school_name,district_name,total_max,total_obtained,percentage,result_status', 'MDP-2026-GHL-042,101,Bihar Environment Talent Exam 2026,SHRISHTI KUMARI,RAHUL KUMAR,SHOBHA KUMARI,8,FEMALE,Ghailar,KANYA M.S. SHRINAGAR,MADHEPURA,500,420,84,Pass'].join('\r\n'); const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })); const link = document.createElement('a'); link.href = url; link.download = 'student-result-upload-template.csv'; link.click(); URL.revokeObjectURL(url); };
   const [fee, setFee] = useState('');
+  const feeClasses = ['4th','5th','6th','7th','8th','9th','10th','11th','12th'];
+  const [classFees, setClassFees] = useState<Record<string,string>>({});
+  const [selectedFeeClass, setSelectedFeeClass] = useState('4th');
   const [feeMessage, setFeeMessage] = useState('');
   const [feeError, setFeeError] = useState('');
   const [savingFee, setSavingFee] = useState(false);
@@ -126,6 +132,7 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
         if (result.data?.fee_amount_rupees != null) {
           setFee(String(result.data.fee_amount_rupees));
         }
+        setClassFees(Object.fromEntries(Object.entries(result.data?.class_fees || {}).map(([key, value]) => [key, String(value)])));
       } catch (loadError) {
         setFeeError(loadError instanceof Error ? loadError.message : 'Unable to load registration fee');
       }
@@ -177,7 +184,7 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ fee_amount_rupees: amount }),
+        body: JSON.stringify({ fee_amount_rupees: amount, class_fees: Object.fromEntries(Object.entries(classFees).filter(([, value]) => Number(value) > 0).map(([key, value]) => [key, Number(value)])) }),
       });
       const result = await response.json();
       if (!response.ok || !result.success) {
@@ -351,6 +358,7 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
           </button>
           {feeMessage && <span role="status" className="text-sm font-semibold text-emerald-700">{feeMessage}</span>}
         </div>
+        <div className="mt-5 rounded-xl border border-amber-200 bg-white/70 p-4"><p className="text-sm font-black text-amber-950">Class-wise Fee</p><p className="mt-1 text-xs text-amber-800">Class चुनें, fee डालें और Set Fee दबाएँ।</p><div className="mt-3 flex flex-wrap items-end gap-3"><label className="text-xs font-bold text-slate-700">Class<select value={selectedFeeClass} onChange={e => setSelectedFeeClass(e.target.value)} className="mt-1 rounded-lg border bg-white px-3 py-2 text-sm"><option value="">Select Class</option>{feeClasses.map(className => <option key={className} value={className}>Class {className}</option>)}</select></label><label className="text-xs font-bold text-slate-700">Fee (₹)<input type="number" min="1" placeholder="50" value={classFees[selectedFeeClass] || ''} onChange={e => setClassFees(current => ({ ...current, [selectedFeeClass]: e.target.value }))} className="mt-1 w-32 rounded-lg border bg-white px-3 py-2 text-sm" /></label><button type="button" onClick={() => { if (!selectedFeeClass || !Number(classFees[selectedFeeClass])) return; setFeeMessage(`Class ${selectedFeeClass} fee set to ₹${classFees[selectedFeeClass]}. अब Save Fee दबाएँ।`); }} className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-bold text-white">Set Fee</button></div><div className="mt-4 border-t pt-3"><p className="text-xs font-black text-slate-600">Current fee list</p><div className="mt-2 flex flex-wrap gap-2">{feeClasses.map(className => <span key={className} className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">{className}: ₹{classFees[className] || 50}</span>)}</div></div></div>
         {feeError && <p role="alert" className="mt-3 text-sm text-red-700">{feeError}</p>}
       </div>
 

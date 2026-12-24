@@ -49,7 +49,7 @@ interface Props {
   notices: NoticeItem[];
   onNoticeClick: (notice: NoticeItem) => void;
   onSelectRole: (role: PortalRole) => void;
-  onOpenResultModal: () => void;
+  onOpenResultModal: (registrationNo?: string, rollNo?: string) => void;
   onOpenCertModal: () => void;
   onOpenRegistrationModal: () => void;
   canManageAttendance: boolean;
@@ -78,7 +78,7 @@ export const PublicPortal: React.FC<Props> = ({
   const [currentExams, setCurrentExams] = useState<any[]>([]);
   const [selectedCurrentExam, setSelectedCurrentExam] = useState<any | null>(null);
   useEffect(() => { api.getExams().then(setCurrentExams).catch(() => setCurrentExams([])); }, []);
-  const [quickRollCode, setQuickRollCode] = useState('');
+  const [quickRegistrationNo, setQuickRegistrationNo] = useState('');
   const [quickRollNo, setQuickRollNo] = useState('');
   const [quickCertNo, setQuickCertNo] = useState('');
   const [admitRegNo, setAdmitRegNo] = useState('');
@@ -331,7 +331,7 @@ export const PublicPortal: React.FC<Props> = ({
               </span>
             </div>
 
-            {currentExams.length > 0 && <div className="space-y-4 text-xs">{currentExams.map((exam) => <button type="button" key={exam.id} onClick={() => setSelectedCurrentExam(exam)} className="block w-full p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-left hover:border-amber-400"><div className="flex items-center justify-between gap-2"><span className="font-bold text-slate-900 text-sm">{exam.name}</span><span className="font-mono text-[11px] text-amber-800 bg-amber-100/70 px-2 py-0.5 rounded">{exam.code}</span></div><div className="text-slate-600">परीक्षा तिथि: <strong className="text-slate-800">{exam.exam_date || 'जल्द घोषित होगा'}</strong></div><div className="text-slate-600">Registration Last Date: <strong className="text-slate-800">{exam.registration_last_date || 'जल्द घोषित होगी'}</strong></div><div className="pt-2 border-t border-slate-200 text-[11px] text-amber-700 font-bold">विवरण और फॉर्म खोलें →</div></button>)}</div>}
+            {currentExams.length > 0 && <div className="space-y-4 text-xs">{currentExams.map((exam) => <button type="button" key={exam.id} onClick={() => setSelectedCurrentExam(exam)} className="block w-full p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-left hover:border-amber-400"><div className="flex items-center justify-between gap-2"><span className="font-bold text-slate-900 text-sm">{exam.name}</span><span className="font-mono text-[11px] text-amber-800 bg-amber-100/70 px-2 py-0.5 rounded">{exam.code}</span></div><div className="text-slate-600">परीक्षा तिथि: <strong className="text-slate-800">{exam.exam_date || 'जल्द घोषित होगा'}</strong></div><div className="text-slate-600">प्रखंड: <strong className="text-slate-800">{exam.block_name || 'सभी प्रखंड'}</strong></div><div className="text-slate-600">Registration Last Date: <strong className="text-slate-800">{exam.registration_last_date || 'जल्द घोषित होगी'}</strong></div><div className="pt-2 border-t border-slate-200 text-[11px] text-amber-700 font-bold">विवरण और फॉर्म खोलें →</div></button>)}</div>}
             <div className="hidden">
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
@@ -479,6 +479,10 @@ export const PublicPortal: React.FC<Props> = ({
                 <p className="text-xs font-bold text-amber-700">Registration Last Date</p>
                 <p className="mt-1 font-black text-slate-900">{selectedCurrentExam.registration_last_date || '-'}</p>
               </div>
+              <div className="rounded-2xl bg-emerald-50 p-4">
+                <p className="text-xs font-bold text-emerald-700">प्रखंड</p>
+                <p className="mt-1 font-black text-slate-900">{selectedCurrentExam.block_name || 'सभी प्रखंड'}</p>
+              </div>
             </div>
             <button
               type="button"
@@ -501,7 +505,7 @@ export const PublicPortal: React.FC<Props> = ({
         <p className="mt-2 text-sm text-slate-500">{lang === 'hi' ? 'विद्यार्थी सेवाएँ, प्रवेश-पत्र और पंजीकरण कार्ड यहाँ देखें।' : 'Access student services, admit cards and registration cards here.'}</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button
-            onClick={onOpenResultModal}
+            onClick={() => onOpenResultModal()}
             className="flex cursor-pointer items-center gap-2 rounded-xl bg-amber-600 px-6 py-3 text-xs font-bold text-white shadow-lg transition-colors hover:bg-amber-500 sm:text-sm"
           >
             <FileText className="h-4 w-4" />
@@ -577,7 +581,7 @@ export const PublicPortal: React.FC<Props> = ({
 
           {/* Card 2: Result Portal */}
           <div
-            onClick={onOpenResultModal}
+            onClick={() => onOpenResultModal()}
             className="order-3 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-blue-400 transition-all cursor-pointer group"
           >
             <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center mb-4 group-hover:bg-blue-600 group-hover:text-white transition-colors">
@@ -1059,19 +1063,19 @@ export const PublicPortal: React.FC<Props> = ({
                 </h3>
               </div>
               <p className="text-xs text-slate-600 mb-4">
-                वार्षिक परीक्षा 2026 का परिणाम देखने हेतु रोल कोड व रोल नंबर दर्ज करें:
+                परिणाम देखने हेतु पंजीकरण संख्या और रोल नंबर दर्ज करें:
               </p>
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
                     <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      रोल कोड (Roll Code)
+                      पंजीकरण संख्या (Registration No.)
                     </label>
                     <input
                       type="text"
-                      placeholder="उदा. 53001"
-                      value={quickRollCode}
-                      onChange={(e) => setQuickRollCode(e.target.value)}
+                      placeholder="Registration No."
+                      value={quickRegistrationNo}
+                      onChange={(e) => setQuickRegistrationNo(e.target.value)}
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono focus:ring-2 focus:ring-amber-500 focus:outline-hidden"
                     />
                   </div>
@@ -1089,7 +1093,7 @@ export const PublicPortal: React.FC<Props> = ({
                   </div>
                 </div>
                 <button
-                  onClick={onOpenResultModal}
+                  onClick={() => onOpenResultModal(quickRegistrationNo.trim(), quickRollNo.trim())}
                   className="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Search className="w-4 h-4" />

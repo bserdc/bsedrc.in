@@ -185,6 +185,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
       body.append('name', form.name || '');
       body.append('father_name', form.father_name || '');
       body.append('mother_name', form.mother_name || '');
+      body.append('mobile', form.mobile || '');
       body.append('date_of_birth', form.date_of_birth || '');
       body.append('session', form.session || '');
       body.append('gender', form.gender || '');
@@ -219,6 +220,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
     ['name', 'Student Name', true, 'text'],
     ['father_name', 'Father Name', true, 'text'],
     ['mother_name', 'Mother Name', true, 'text'],
+    ['mobile', 'Mobile Number', true, 'tel'],
     ['date_of_birth', 'Date of Birth', false, 'date'],
     ['session', 'Session', false, 'text'],
   ];

@@ -18,6 +18,7 @@ type RegistrationRow = {
   mother_name?: string | null;
   date_of_birth?: string | null;
   gender?: string | null;
+  mobile?: string | null;
   registration_status: string;
   registration_year: number | null;
   school_id: string | null;
@@ -229,11 +230,11 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
   }, 0);
   const schoolCount = new Set(rows.map((row) => row.schools?.name).filter(Boolean)).size;
   const downloadFilteredCsv = () => {
-    const headers = ['Registration No', 'Student Name', 'Father Name', 'Mother Name', 'Date of Birth', 'Gender', 'School', 'Block', 'Class', 'Registration Source', 'Registration Date', 'Payment Method', 'Payment Status', 'Amount'];
+    const headers = ['Registration No', 'Student Name', 'Father Name', 'Mother Name', 'Mobile Number', 'Date of Birth', 'Gender', 'School', 'Block', 'Class', 'Registration Source', 'Registration Date', 'Payment Method', 'Payment Status', 'Amount'];
     const csvValue = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
     const lines = filtered.map((row) => {
       const payment = latestPayment(row);
-      return [row.registration_no, row.name, row.father_name, row.mother_name, row.date_of_birth, row.gender, row.schools?.name, row.blocks?.name, row.classes?.name, row.registration_source || '-', row.created_at ? new Date(row.created_at).toLocaleDateString('en-IN') : '-', paymentLabel(row), payment?.status, payment?.amount].map(csvValue).join(',');
+      return [row.registration_no, row.name, row.father_name, row.mother_name, row.mobile, row.date_of_birth, row.gender, row.schools?.name, row.blocks?.name, row.classes?.name, row.registration_source || '-', row.created_at ? new Date(row.created_at).toLocaleDateString('en-IN') : '-', paymentLabel(row), payment?.status, payment?.amount].map(csvValue).join(',');
     });
     const blob = new Blob([`\uFEFF${[headers.map(csvValue).join(','), ...lines].join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -425,6 +426,7 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
                 <tr>
                   <th className="px-4 py-3">Registration</th>
                   <th className="px-4 py-3">Student</th>
+                  <th className="px-4 py-3">Mobile</th>
                   <th className="px-4 py-3">School</th>
                   <th className="px-4 py-3">Block</th>
                   <th className="px-4 py-3">Class</th>
@@ -440,6 +442,7 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
                   <tr key={row.id} className="hover:bg-blue-50/40">
                     <td className="px-4 py-3 font-semibold">{row.registration_no || '-'}</td>
                     <td className="px-4 py-3">{row.name || '-'}</td>
+                    <td className="px-4 py-3">{row.mobile || '-'}</td>
                     <td className="px-4 py-3">{row.schools?.name || '-'}</td>
                     <td className="px-4 py-3">{row.blocks?.name || '-'}</td>
                     <td className="px-4 py-3">{row.classes?.name || '-'}</td>
@@ -452,7 +455,7 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
                 ))}
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={10} className="p-6 text-center text-slate-500">
+                    <td colSpan={11} className="p-6 text-center text-slate-500">
                       {rows.length === 0 ? 'No registrations found.' : 'No registrations match your search.'}
                     </td>
                   </tr>

@@ -61,8 +61,8 @@ export const ResultModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-4xl w-full shadow-[0_25px_80px_rgba(15,23,42,0.22)] border border-blue-100 overflow-hidden flex flex-col max-h-[92vh] ring-1 ring-white/70">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-gradient-to-br from-slate-950/90 via-blue-950/85 to-indigo-900/90 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white rounded-3xl max-w-[794px] w-full shadow-[0_25px_80px_rgba(15,23,42,0.22)] border border-blue-100 overflow-hidden flex flex-col max-h-[95vh] ring-1 ring-white/70 print:max-w-none print:rounded-none print:shadow-none">
         {/* Modal Header */}
         <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -146,7 +146,7 @@ export const ResultModal: React.FC<Props> = ({
         {/* Result Content */}
         <div className="flex-1 overflow-y-auto p-6 bg-white">
           {result ? (
-            <div className="space-y-6">
+            <div className="mx-auto w-full max-w-[560px] space-y-4 bg-white p-3">
               {/* Marksheet Header */}
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
                 <div className="text-center pb-3 border-b border-slate-200">
@@ -171,8 +171,12 @@ export const ResultModal: React.FC<Props> = ({
                     <strong className="text-slate-900">{result.studentNameHi}{result.studentNameEn && result.studentNameEn !== result.studentNameHi ? ` (${result.studentNameEn})` : ''}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400">पंजीकरण संख्या / रोल नंबर:</span>{' '}
-                    <span className="font-mono font-bold text-slate-900">{result.applicationNo} - {result.rollNo}</span>
+                    <span className="text-slate-400">पंजीकरण संख्या:</span>{' '}
+                    <span className="font-mono font-bold text-slate-900">{result.applicationNo || '-'}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400">क्रमांक संख्या:</span>{' '}
+                    <span className="font-mono font-bold text-slate-900">{result.rollNo || '-'}</span>
                   </div>
                   <div>
                     <span className="text-slate-400">पिता का नाम:</span>{' '}
@@ -196,21 +200,24 @@ export const ResultModal: React.FC<Props> = ({
               {/* Subject-Wise Marks Table */}
               <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
                 <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200"><tr><th className="py-2.5 px-3">कुल प्राप्तांक</th><th className="py-2.5 px-3 text-right">पूर्णांक</th><th className="py-2.5 px-3 text-right">प्रतिशत</th></tr></thead>
+                  <tbody><tr><td className="py-3 px-3 font-bold">{result.totalObtained}</td><td className="py-3 px-3 text-right">{result.totalMax}</td><td className="py-3 px-3 text-right font-bold text-emerald-700">{result.percentage}%</td></tr></tbody>
+                </table>
+              </div>
+              <div className="hidden border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+                <table className="w-full text-left text-xs">
                   <thead className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
                     <tr>
                       <th className="py-2.5 px-3">कोड</th>
                       <th className="py-2.5 px-3">विषय का नाम (Subject Name)</th>
                       <th className="py-2.5 px-3 text-right">सैद्धांतिक (Theory)</th>
                       <th className="py-2.5 px-3 text-right">प्रायोगिक (Practical)</th>
-                      <th className="py-2.5 px-3 text-right">कुल प्राप्तांक</th>
-                      <th className="py-2.5 px-3 text-right">पूर्णांक</th>
-                      <th className="py-2.5 px-3 text-center">ग्रेड</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {result.subjects.length === 0 && (
                       <tr>
-                        <td colSpan={7} className="py-4 px-3 text-center text-slate-500">
+                        <td colSpan={4} className="py-4 px-3 text-center text-slate-500">
                           विषयवार अंक उपलब्ध नहीं हैं।
                         </td>
                       </tr>
@@ -223,21 +230,21 @@ export const ResultModal: React.FC<Props> = ({
                         <td className="py-2 px-3 text-right font-mono tabular-nums">
                           {sub.practicalMax > 0 ? `${sub.practical}/${sub.practicalMax}` : '-'}
                         </td>
-                        <td className="py-2 px-3 text-right font-mono font-bold text-slate-900 tabular-nums">
+                        <td className="hidden py-2 px-3 text-right font-mono font-bold text-slate-900 tabular-nums">
                           {sub.total}
                         </td>
-                        <td className="py-2 px-3 text-right font-mono text-slate-500 tabular-nums">
+                        <td className="hidden py-2 px-3 text-right font-mono text-slate-500 tabular-nums">
                           {sub.totalMax}
                         </td>
-                        <td className="py-2 px-3 text-center font-bold text-emerald-700">
+                        <td className="hidden py-2 px-3 text-center font-bold text-emerald-700">
                           {sub.grade}
                         </td>
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot className="bg-slate-50 font-bold border-t border-slate-200">
+                  <tfoot className="hidden bg-slate-50 font-bold border-t border-slate-200">
                     <tr>
-                      <td colSpan={4} className="py-2.5 px-3 text-slate-700">
+                      <td colSpan={4} className="hidden py-2.5 px-3 text-slate-700">
                         महायोग (Grand Total):
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono text-slate-900 text-sm">
@@ -297,6 +304,10 @@ export const ResultModal: React.FC<Props> = ({
                     )}
                   </div>
                 )}
+              </div>
+              <div className="mt-5 flex items-end justify-between border-t border-slate-200 pt-5 text-xs text-slate-600">
+                <div><span className="font-semibold">परिणाम प्रकाशन तिथि:</span> {new Date().toLocaleDateString('hi-IN')}</div>
+                <div className="text-center"><img src="/assets/secretary-bibhishan-kumar.svg" alt="Secretary signature" className="mx-auto mb-1 h-12 w-32 object-contain" /><div className="border-t border-slate-400 pt-1 font-bold">सचिव / परीक्षा नियंत्रक</div></div>
               </div>
             </div>
           ) : (

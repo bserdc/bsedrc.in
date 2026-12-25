@@ -21,6 +21,8 @@ type RegistrationRow = {
   registration_status: string;
   registration_year: number | null;
   school_id: string | null;
+  block_id?: string | null;
+  exam_id?: string | null;
   schools: { name: string; udise_code: string | null } | null;
   payments: RegistrationPayment[] | null;
   payment_method?: string | null;
@@ -79,6 +81,9 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
   const [editFather, setEditFather] = useState('');
   const [editDetails, setEditDetails] = useState<Record<string, string>>({});
   const [editPhoto, setEditPhoto] = useState<File | null>(null);
+  const [districtOptions, setDistrictOptions] = useState<any[]>([]);
+  const [blockOptions, setBlockOptions] = useState<any[]>([]);
+  const [examOptions, setExamOptions] = useState<any[]>([]);
   const [admitStep, setAdmitStep] = useState<'choose' | 'settings' | null>(null);
   const [admitSetting, setAdmitSetting] = useState<1 | 2>(1);
   const [admitDate, setAdmitDate] = useState('');
@@ -104,6 +109,12 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
       const data = await api.getAdminRegistrations();
       if (!Array.isArray(data)) throw new Error('Invalid student registration response');
       setRows(data);
+      const [districts, blocks, examsResponse] = await Promise.all([
+        api.getDistricts().catch(() => []),
+        api.getBlocks().catch(() => []),
+        apiFetch('/api/exams', { cache: 'no-store' }).then(r => r.json()).then(j => j.data || []).catch(() => []),
+      ]);
+      setDistrictOptions(districts); setBlockOptions(blocks); setExamOptions(examsResponse);
       const token = localStorage.getItem('bsedrc.authToken');
       const scheduleResponse = await apiFetch('/api/admin-dashboard/registrations/admit-card-schedules', { headers: token ? { Authorization: `Bearer ${token}` } : {} });
       const scheduleResult = await scheduleResponse.json();
@@ -382,7 +393,8 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
       {editing && <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5"><h2 className="font-black text-blue-950">Edit registration</h2><div className="mt-3 grid gap-3 sm:grid-cols-2">
         <input value={editName} onChange={e => setEditName(e.target.value)} placeholder="Student name" className="rounded-xl border p-3" />
         <input value={editFather} onChange={e => setEditFather(e.target.value)} placeholder="Father name" className="rounded-xl border p-3" />
-        {['mother_name', 'date_of_birth', 'gender', 'category', 'address', 'village', 'pincode', 'session'].map((field) => <input key={field} type={field === 'date_of_birth' ? 'date' : 'text'} value={editDetails[field] || ''} onChange={e => setEditDetails({ ...editDetails, [field]: e.target.value })} placeholder={field.replaceAll('_', ' ')} className="rounded-xl border p-3" />)}
+        {['mother_name', 'date_of_birth', 'gender', 'mobile'].map((field) => <input key={field} type={field === 'date_of_birth' ? 'date' : 'text'} value={editDetails[field] || ''} onChange={e => setEditDetails({ ...editDetails, [field]: e.target.value })} placeholder={field.replaceAll('_', ' ')} className="rounded-xl border p-3" />)}
+        <select value={editDetails.exam_id || ''} onChange={e => setEditDetails({ ...editDetails, exam_id: e.target.value })} className="rounded-xl border p-3"><option value="">Select Exam</option>{examOptions.map(exam => <option key={exam.id} value={exam.id}>{exam.name}</option>)}</select>
         <label className="rounded-xl border border-dashed border-blue-400 bg-white p-3 text-sm font-semibold text-blue-700">Change student photo<input type="file" accept="image/jpeg,image/png" onChange={e => setEditPhoto(e.target.files?.[0] || null)} className="mt-2 block w-full text-xs" /></label>
       </div><div className="mt-3 flex gap-2"><button onClick={() => void saveRegistration()} className="rounded-xl bg-blue-600 px-4 py-2 font-bold text-white">Save changes</button><button onClick={() => setEditing(null)} className="rounded-xl border bg-white px-4 py-2 font-bold">Cancel</button></div></div>}
 
@@ -435,7 +447,7 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
                     <td className="whitespace-nowrap px-4 py-3">{row.registration_date || row.created_at ? new Date(row.registration_date || row.created_at || '').toLocaleDateString('en-IN') : '-'}</td>
                     <td className="px-4 py-3">{row.registration_status || '-'}</td>
                     <td className="px-4 py-3 font-semibold">{paymentLabel(row)}</td>
-                    <td className="whitespace-nowrap px-4 py-3"><button onClick={() => { setEditing(row); setEditName(row.name || ''); setEditFather(row.father_name || ''); setEditDetails({ mother_name: row.mother_name || '', mobile: (row as any).mobile || '', date_of_birth: row.date_of_birth || '', gender: row.gender || '', category: (row as any).category || '', address: (row as any).address || '', village: (row as any).village || '', pincode: (row as any).pincode || '', session: (row as any).session || '' }); }} className="mr-3 font-bold text-blue-700">Edit</button>{latestPayment(row)?.status === 'PENDING' && <button onClick={() => void approveCashPayment(row)} className="mr-3 font-bold text-emerald-700">Mark Cash Paid</button>}<button onClick={() => void deleteRegistration(row)} className="font-bold text-red-600">Delete</button></td>
+                    <td className="whitespace-nowrap px-4 py-3"><button onClick={() => { setEditing(row); setEditName(row.name || ''); setEditFather(row.father_name || ''); setEditDetails({ mother_name: row.mother_name || '', mobile: (row as any).mobile || '', date_of_birth: row.date_of_birth || '', gender: row.gender || '', exam_id: (row as any).exam_id || '' }); }} className="mr-3 font-bold text-blue-700">Edit</button>{latestPayment(row)?.status === 'PENDING' && <button onClick={() => void approveCashPayment(row)} className="mr-3 font-bold text-emerald-700">Mark Cash Paid</button>}<button onClick={() => void deleteRegistration(row)} className="font-bold text-red-600">Delete</button></td>
                   </tr>
                 ))}
                 {filtered.length === 0 && (

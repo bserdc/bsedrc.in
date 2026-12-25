@@ -286,7 +286,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
               </label>
               <label className="text-sm font-bold">
                 Block
-                <select required value={form.block_name || ''} onChange={e => { const block = blocksApi.find(item => blockLabel(item) === e.target.value); const matchingExam = exams.find(exam => String(exam.block_id) === String(block?.id)); setForm(current => ({ ...current, block_name: e.target.value, district_id: block?.districtId || '', exam_id: matchingExam ? String(matchingExam.id) : current.exam_id, school_id: '' })); }} className={inputCls}>
+                <select required value={form.block_name || ''} onChange={e => { const block = blocksApi.find(item => blockLabel(item) === e.target.value); const matchingExam = exams.find(exam => String(exam.block_id) === String(block?.id)); setForm(current => ({ ...current, block_name: e.target.value, district_id: block?.districtId || '', exam_id: current.exam_id || (matchingExam ? String(matchingExam.id) : ''), school_id: '' })); }} className={inputCls}>
                   <option value="">Select Block</option>
                   {(blocksApi.length ? blocksApi.map(blockLabel) : blocks).map(b => <option key={b}>{b}</option>)}
                 </select>

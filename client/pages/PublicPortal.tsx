@@ -52,6 +52,7 @@ interface Props {
   onOpenResultModal: (registrationNo?: string, rollNo?: string) => void;
   onOpenCertModal: () => void;
   onOpenRegistrationModal: () => void;
+  onOpenScholarshipModal: () => void;
   canManageAttendance: boolean;
   onOpenAttendanceModal: () => void;
   onOpenGrievance: () => void;
@@ -68,6 +69,7 @@ export const PublicPortal: React.FC<Props> = ({
   onOpenResultModal,
   onOpenCertModal,
   onOpenRegistrationModal,
+  onOpenScholarshipModal,
   canManageAttendance,
   onOpenAttendanceModal,
   onOpenGrievance,
@@ -77,6 +79,8 @@ export const PublicPortal: React.FC<Props> = ({
 }) => {
   const [currentExams, setCurrentExams] = useState<any[]>([]);
   const [selectedCurrentExam, setSelectedCurrentExam] = useState<any | null>(null);
+  const [examPage, setExamPage] = useState(0);
+  const [noticePage, setNoticePage] = useState(0);
   useEffect(() => { api.getExams().then(setCurrentExams).catch(() => setCurrentExams([])); }, []);
   const [quickRegistrationNo, setQuickRegistrationNo] = useState('');
   const [quickRollNo, setQuickRollNo] = useState('');
@@ -331,7 +335,7 @@ export const PublicPortal: React.FC<Props> = ({
               </span>
             </div>
 
-            {currentExams.length > 0 && <div className="space-y-4 text-xs">{currentExams.map((exam) => <button type="button" key={exam.id} onClick={() => setSelectedCurrentExam(exam)} className="block w-full p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-left hover:border-amber-400"><div className="flex items-center justify-between gap-2"><span className="font-bold text-slate-900 text-sm">{exam.name}</span><span className="font-mono text-[11px] text-amber-800 bg-amber-100/70 px-2 py-0.5 rounded">{exam.code}</span></div><div className="text-slate-600">परीक्षा तिथि: <strong className="text-slate-800">{exam.exam_date || 'जल्द घोषित होगा'}</strong></div><div className="text-slate-600">प्रखंड: <strong className="text-slate-800">{exam.block_name || 'सभी प्रखंड'}</strong></div><div className="text-slate-600">Registration Last Date: <strong className="text-slate-800">{exam.registration_last_date || 'जल्द घोषित होगी'}</strong></div><div className="pt-2 border-t border-slate-200 text-[11px] text-amber-700 font-bold">विवरण और फॉर्म खोलें →</div></button>)}</div>}
+            {currentExams.length > 0 && <><div className="space-y-4 text-xs">{currentExams.slice(examPage * 4, examPage * 4 + 4).map((exam) => <button type="button" key={exam.id} onClick={() => setSelectedCurrentExam(exam)} className="block w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5 text-left hover:border-amber-400"><div className="flex items-center justify-between gap-2"><span className="font-bold text-slate-900 text-sm">{exam.name}</span><span className="font-mono text-[11px] text-amber-800 bg-amber-100/70 px-2 py-0.5 rounded">{exam.code}</span></div><div className="grid grid-cols-2 gap-x-3 gap-y-1 text-slate-600"><span>Exam Date: <strong className="text-slate-800">{exam.exam_date || 'Not announced'}</strong></span><span>Registration: <strong className="text-slate-800">{exam.registration_last_date || 'Not announced'}</strong></span></div><div className="grid grid-cols-2 gap-x-3 gap-y-1 text-slate-600"><span>Block: <strong className="text-slate-800">{exam.block_name || 'All blocks'}</strong></span><span className="border-t border-slate-200 pt-1 text-[11px] font-bold text-amber-700">View details and form &#10132;</span></div></button>)}</div><div className="mt-4 flex items-center justify-between"><button type="button" disabled={examPage===0} onClick={() => setExamPage(page => page-1)} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-40">Previous</button><span className="text-xs text-slate-500">Page {examPage+1} / {Math.max(1, Math.ceil(currentExams.length/4))}</span><button type="button" disabled={(examPage+1)*4>=currentExams.length} onClick={() => setExamPage(page => page+1)} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-40">Next</button></div></>}
             <div className="hidden">
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
@@ -395,7 +399,7 @@ export const PublicPortal: React.FC<Props> = ({
             </div>
 
             <div className="space-y-3">
-              {notices.map((n) => (
+              {notices.slice(noticePage * 4, noticePage * 4 + 4).map((n) => (
                 <div
                   key={n.id}
                   onClick={() => onNoticeClick(n)}
@@ -543,7 +547,7 @@ export const PublicPortal: React.FC<Props> = ({
           </button>
         </div>
       </div>
-      {/* 03. Online Services (6 Quick Action Cards) */}
+      {/* 03. Online Services */}
       <section id="student-services" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 pb-3 border-b border-slate-200">
           <div>
@@ -562,7 +566,7 @@ export const PublicPortal: React.FC<Props> = ({
               const el = document.getElementById('admit-card-search');
               if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }}
-            className="order-2 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-amber-400 transition-all cursor-pointer group"
+            className="order-3 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-amber-400 transition-all cursor-pointer group"
           >
             <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center mb-4 group-hover:bg-amber-600 group-hover:text-white transition-colors">
               <ShieldCheck className="w-6 h-6" />
@@ -579,10 +583,27 @@ export const PublicPortal: React.FC<Props> = ({
             </div>
           </div>
 
+          {/* Scholarship information */}
+          <div onClick={onOpenScholarshipModal} role="button" tabIndex={0} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpenScholarshipModal(); } }} className="order-2 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-violet-400 transition-all cursor-pointer group">
+            <div className="w-12 h-12 rounded-xl bg-violet-50 text-violet-700 flex items-center justify-center mb-4">
+              <GraduationCap className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-bold text-slate-900">
+              छात्रवृत्ति ऑनलाइन
+            </h3>
+            <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+              इस परीक्षा का मुख्य उद्देश्य प्रतिभा परीक्षा में 80 या उससे अधिक अंक प्राप्त करने वाले मेधावी विद्यार्थियों का चयन कर उन्हें छात्रवृत्ति एवं आर्थिक प्रोत्साहन प्रदान करना।
+            </p>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-violet-700">
+              <span>सत्यापन करें</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </div>
+          </div>
+
           {/* Card 2: Result Portal */}
           <div
             onClick={() => onOpenResultModal()}
-            className="order-3 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-blue-400 transition-all cursor-pointer group"
+            className="order-4 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-blue-400 transition-all cursor-pointer group"
           >
             <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center mb-4 group-hover:bg-blue-600 group-hover:text-white transition-colors">
               <FileText className="w-6 h-6" />

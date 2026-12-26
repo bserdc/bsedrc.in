@@ -238,7 +238,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
               <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-5xl">{lang === 'hi' ? 'छात्र पंजीकरण केंद्र' : 'Student Registration Center'}</h1>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100">Complete the required candidate details and submit the registration securely. A photo is optional for submission.</p>
             </div>
-            <button type="button" onClick={onClose} className="w-fit rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold backdrop-blur transition hover:bg-white/20">← Home</button>
+            <button type="button" onClick={onClose} className="w-fit rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold backdrop-blur transition hover:bg-white/20">← Back</button>
           </div>
         </div>
 
@@ -260,15 +260,10 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
           </div>
         )}
 
-        <div className="mt-6 grid grid-cols-3 gap-2 rounded-2xl bg-white p-2 shadow-sm sm:max-w-xl">
-          <a href="#candidate-details" className="rounded-xl bg-blue-600 px-3 py-3 text-center text-xs font-bold text-white sm:text-sm">1. Candidate details</a>
-          <a href="#candidate-photo" className="rounded-xl px-3 py-3 text-center text-xs font-bold text-slate-600 hover:bg-blue-50 sm:text-sm">2. Photo</a>
-          <a href="#registration-payment" className="rounded-xl px-3 py-3 text-center text-xs font-bold text-slate-600 hover:bg-blue-50 sm:text-sm">3. Submit &amp; Pay</a>
-        </div>
         <form onSubmit={submit} className="mt-6 grid gap-6 lg:grid-cols-[1fr_300px] animate-[fadeIn_.35s_ease-out]">
-          <div id="candidate-details" className="rounded-[2rem] border border-white/70 bg-white/90 p-6 shadow-xl shadow-slate-300/30 backdrop-blur sm:p-8">
+          <div className="rounded-[2rem] border border-white/70 bg-white/90 p-6 shadow-xl shadow-slate-300/30 backdrop-blur sm:p-8">
             <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-5">
-              <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">Step 01</p><h2 className="mt-1 text-2xl font-black text-slate-950">Candidate particulars</h2></div>
+              <h2 className="text-2xl font-black text-slate-950">Candidate particulars</h2>
               <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">Secure form</span>
             </div>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -315,8 +310,8 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
           </div>
 
           <aside className="space-y-5">
-            <div id="candidate-photo" className="rounded-[2rem] border border-white/80 bg-white/80 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.10)] backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_55px_rgba(37,99,235,0.14)]">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">Step 02</p><h3 className="mt-1 text-xl font-black text-slate-950">Candidate photo <span className="text-slate-400">(optional)</span></h3>
+            <div className="rounded-[2rem] border border-white/80 bg-white/80 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.10)] backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_55px_rgba(37,99,235,0.14)]">
+              <h3 className="text-xl font-black text-slate-950">Candidate photo <span className="text-slate-400">(optional)</span></h3>
               <button type="button" onClick={() => setPhotoPickerOpen(true)} className="group relative mt-5 flex w-full items-center gap-4 overflow-hidden rounded-2xl border border-blue-200/80 bg-gradient-to-br from-white via-blue-50 to-indigo-50 p-4 text-left shadow-[0_12px_30px_rgba(37,99,235,0.12)] transition duration-300 hover:-translate-y-1 hover:border-blue-400 hover:shadow-[0_18px_35px_rgba(37,99,235,0.2)]"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 p-2 shadow-lg shadow-blue-600/25"><img src="/assets/camera.svg" alt="Camera" className="h-full w-full" /></span><span><strong className="block text-sm text-slate-900">{photo ? 'Photo बदलें' : 'Photo upload करें'}</strong><small className="text-xs text-slate-500">Gallery या camera से photo चुनें</small></span><span className="ml-auto text-xl text-blue-600 transition group-hover:translate-x-1">→</span></button>
               <p className="mt-2 text-xs text-slate-500">Photo optional है। Photo चुनने के बाद crop करके save करें।</p>
               {cropSource && <div className="mt-4 rounded-xl border bg-slate-50 p-3"><p className="text-sm font-bold">Photo crop करें</p><img src={URL.createObjectURL(cropSource)} alt="Crop preview" className="mx-auto mt-2 h-48 w-48 rounded-lg object-cover" /><button type="button" onClick={cropPhoto} className="mt-3 w-full rounded-lg bg-blue-700 px-3 py-2 text-sm font-bold text-white">Crop करके उपयोग करें</button></div>}
@@ -324,7 +319,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
               {photo && <img src={URL.createObjectURL(photo)} alt="Student preview" className="mx-auto mt-4 h-28 w-24 rounded-lg object-cover" />}
             </div>
 
-            <div id="registration-payment" className={`rounded-[2rem] border p-6 shadow-[0_18px_45px_rgba(15,23,42,0.10)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_55px_rgba(245,158,11,0.18)] ${employeeMode ? 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white' : 'border-amber-200 bg-gradient-to-br from-amber-50 via-orange-50 to-white'}`}>
+            <div className={`rounded-[2rem] border p-6 shadow-[0_18px_45px_rgba(15,23,42,0.10)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_55px_rgba(245,158,11,0.18)] ${employeeMode ? 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white' : 'border-amber-200 bg-gradient-to-br from-amber-50 via-orange-50 to-white'}`}>
               {employeeMode ? <><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Employee submission</p><p className="mt-2 text-sm font-semibold text-emerald-800">Payment is not required. Cash payment has already been collected.</p></> : <><p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-700">Registration fee</p><b className="mt-2 block text-4xl text-slate-950">{fee !== null ? `₹${fee.toLocaleString('en-IN')}` : 'Registration fee unavailable'}</b></>}
               {!employeeMode && <div className="mt-3 text-xs font-bold text-slate-900">Registration Fee: ₹{fee ?? 0}</div>}
               <button disabled={submitting} className="group relative mt-5 w-full overflow-hidden rounded-xl bg-gradient-to-r from-slate-950 via-blue-950 to-indigo-950 px-4 py-4 font-bold text-white shadow-lg shadow-blue-950/20 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-900/30 disabled:cursor-not-allowed disabled:opacity-50">

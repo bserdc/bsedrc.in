@@ -33,6 +33,7 @@ export const PaymentModal: React.FC<Props> = ({
   const [rollCode, setRollCode] = useState(defaultRollCode);
   const [rollNo, setRollNo] = useState(defaultRollNo);
   const [registrationFee, setRegistrationFee] = useState(500);
+  const [scholarshipFee, setScholarshipFee] = useState(0);
   const [registrationNo, setRegistrationNo] = useState('');
   const [districtId, setDistrictId] = useState('');
   const [blockId, setBlockId] = useState('');
@@ -49,14 +50,15 @@ export const PaymentModal: React.FC<Props> = ({
 
   const feeMap: Record<string, { labelHi: string; labelEn: string; fee: number }> = {
     STUDENT_REGISTRATION: { labelHi: 'विद्यार्थी पंजीयन शुल्क (Registration Fee)', labelEn: 'Student Registration Fee', fee: 500 },
-    EXAM_FEE: { labelHi: 'वार्षिक परीक्षा प्रपत्र शुल्क (Examination Fee)', labelEn: 'Annual Examination Fee', fee: 750 },
-    CERTIFICATE_VERIFICATION: { labelHi: 'डिजिटल प्रमाणपत्र सत्यापन शुल्क (Verification Fee)', labelEn: 'Certificate Verification Fee', fee: 250 },
-    REVALUATION: { labelHi: 'उत्तरपुस्तिका स्क्रूटनी / पुनर्मूल्यांकन (Revaluation)', labelEn: 'Scrutiny / Revaluation Fee', fee: 300 },
+    SCHOLARSHIP_APPLICATION: { labelHi: 'छात्रवृत्ति आवेदन शुल्क (Scholarship Application Fee)', labelEn: 'Scholarship Application Fee', fee: 0 },
   };
 
-  const currentFee = serviceType === 'STUDENT_REGISTRATION'
-    ? registrationFee
-    : (feeMap[serviceType]?.fee || 500);
+  const feeForService = (key: string, fallbackFee: number) => {
+    if (key === 'STUDENT_REGISTRATION') return registrationFee;
+    if (key === 'SCHOLARSHIP_APPLICATION') return scholarshipFee;
+    return fallbackFee;
+  };
+  const currentFee = feeForService(serviceType, feeMap[serviceType]?.fee ?? 500);
 
   useEffect(() => {
     if (!isOpen || serviceType !== 'STUDENT_REGISTRATION') return;
@@ -67,6 +69,14 @@ export const PaymentModal: React.FC<Props> = ({
         if (result.success && Number.isFinite(fee) && fee > 0) setRegistrationFee(fee);
       })
       .catch(() => {});
+  }, [isOpen, serviceType]);
+
+  useEffect(() => {
+    if (!isOpen || serviceType !== 'SCHOLARSHIP_APPLICATION') return;
+    apiFetch('/api/scholarship/fee', { cache: 'no-store' }).then((response) => response.json()).then((result) => {
+      const amount = Number(result.data?.fee_amount_rupees);
+      if (result.success && Number.isFinite(amount)) setScholarshipFee(amount);
+    }).catch(() => {});
   }, [isOpen, serviceType]);
 
   useEffect(() => {
@@ -127,10 +137,17 @@ export const PaymentModal: React.FC<Props> = ({
     setError(null);
     try {
       if (!studentInfo) throw new Error('पहले valid registration details load करें');
-      const response = await apiFetch('/api/student-registration/payments/order', {
+      const isScholarshipPayment = serviceType === 'SCHOLARSHIP_APPLICATION';
+      const paymentRoute = isScholarshipPayment ? '/api/scholarship/payments' : '/api/student-registration/payments';
+      const response = await apiFetch(`${paymentRoute}/order`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ registration_no: registrationNo.trim(), district_id: districtId, block_id: blockId }),
+        body: JSON.stringify({
+          registration_no: registrationNo.trim(),
+          district_id: districtId,
+          block_id: blockId,
+          ...(isScholarshipPayment ? { scholarship_session: '2026-27' } : {}),
+        }),
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || 'Unable to create payment order');
@@ -142,14 +159,14 @@ export const PaymentModal: React.FC<Props> = ({
         amount: order.amount,
         currency: order.currency,
         name: 'BSEDRC — Madhepura',
-        description: 'Student Registration Fee',
+        description: isScholarshipPayment ? 'Scholarship Application Fee' : 'Student Registration Fee',
         order_id: order.order_id,
         prefill: { name: studentInfo.student_name, contact: studentInfo.mobile || '' },
         notes: { registration_no: registrationNo.trim() },
         theme: { color: '#0f172a' },
         handler: async (paymentResponse: Record<string, string>) => {
           try {
-            const verifyResponse = await apiFetch('/api/student-registration/payments/verify', {
+            const verifyResponse = await apiFetch(`${paymentRoute}/verify`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -163,7 +180,16 @@ export const PaymentModal: React.FC<Props> = ({
             });
             const verifyResult = await verifyResponse.json();
             if (!verifyResponse.ok || !verifyResult.success) throw new Error(verifyResult.message || 'Payment verification failed');
-            setReceiptData({ orderId: order.order_id, paymentId: paymentResponse.razorpay_payment_id, amount: order.amount / 100, receiptNo: order.order_id, service: 'Student Registration Fee', customerName: studentInfo.student_name, customerPhone: studentInfo.mobile, date: new Date().toLocaleString('hi-IN') });
+            setReceiptData({
+              orderId: order.order_id,
+              paymentId: paymentResponse.razorpay_payment_id,
+              amount: order.amount / 100,
+              receiptNo: verifyResult.data?.receipt_no || order.order_id,
+              service: isScholarshipPayment ? 'छात्रवृत्ति आवेदन शुल्क (Scholarship Application Fee)' : 'Student Registration Fee',
+              customerName: studentInfo.student_name,
+              customerPhone: studentInfo.mobile,
+              date: new Date().toLocaleString('hi-IN'),
+            });
             setStep('success');
           } catch (verifyError) {
             setError(verifyError instanceof Error ? verifyError.message : 'Payment verification failed');
@@ -247,7 +273,7 @@ export const PaymentModal: React.FC<Props> = ({
             </div>
 
             <form onSubmit={handleCreateOrder} className="space-y-3 text-xs">
-              <div className="hidden">
+              <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
                   सेवा / शुल्क श्रेणी (Service Type)
                 </label>
@@ -258,7 +284,7 @@ export const PaymentModal: React.FC<Props> = ({
                 >
                   {Object.entries(feeMap).map(([key, item]) => (
                     <option key={key} value={key}>
-                      {item.labelHi} — ₹{key === 'STUDENT_REGISTRATION' ? registrationFee : item.fee}
+                      {item.labelHi} — ₹{feeForService(key, item.fee)}
                     </option>
                   ))}
                 </select>

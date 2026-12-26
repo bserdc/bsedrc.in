@@ -9,6 +9,7 @@ import { GpsAttendanceModal } from './components/GpsAttendanceModal';
 import { GrievanceModal } from './components/GrievanceModal';
 import { PaymentModal } from './components/PaymentModal';
 import { RegistrationCardModal } from './components/RegistrationCardModal';
+import { ScholarshipRegistration } from './pages/ScholarshipRegistration';
 import { NoticeModal } from './components/NoticeModal';
 
 import { PublicPortal } from './pages/PublicPortal';
@@ -27,6 +28,7 @@ import { TeacherPortal } from './pages/TeacherPortal';
 import { StudentPortal } from './pages/StudentPortal';
 import { StaffAttendancePortal } from './pages/StaffAttendancePortal';
 import { LoginPage } from './pages/LoginPage';
+import { ScholarshipStudents } from './pages/ScholarshipStudents';
 
 import { api, apiFetch } from './services/api';
 import { 
@@ -43,6 +45,7 @@ import {
 
 const AUTH_TOKEN_KEY = 'bsedrc.authToken';
 const LOGIN_ROLE_KEY = 'bsedrc.loginRole';
+const REGISTRATION_RETURN_STATE_KEY = 'bsedrcRegistrationReturn';
 const authRoles: AuthRole[] = ['admin', 'district', 'block', 'school', 'teacher', 'student', 'staff'];
 
 function isAuthRole(value: unknown): value is AuthRole {
@@ -118,6 +121,7 @@ export default function App() {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [selectedNotice, setSelectedNotice] = useState<NoticeItem | null>(null);
   const [isRegistrationModalOpen, setIsRegistrationModalOpen] = useState(() => localStorage.getItem('bsedrc.registrationPage') === 'open');
+  const [isScholarshipModalOpen, setIsScholarshipModalOpen] = useState(false);
   const [isEmployeeRegistrationOpen, setIsEmployeeRegistrationOpen] = useState(false);
   useEffect(() => {
     localStorage.setItem('bsedrc.registrationPage', isRegistrationModalOpen ? 'open' : 'home');
@@ -177,7 +181,7 @@ export default function App() {
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
   const [auditLogsError, setAuditLogsError] = useState('');
   const [loading, setLoading] = useState(true);
-  const adminViews = ['dashboard', 'employees', 'gallery', 'registrations', 'schools', 'notices', 'exams', 'recovery'] as const;
+  const adminViews = ['dashboard', 'employees', 'gallery', 'registrations', 'scholarships', 'schools', 'notices', 'exams', 'recovery'] as const;
   type AdminView = typeof adminViews[number];
   const [adminView, setAdminView] = useState<AdminView>(() => {
     const saved = sessionStorage.getItem('bsedrc.adminView');
@@ -193,6 +197,7 @@ export default function App() {
     authenticatedUser?.role === 'district' || authenticatedUser?.role === 'block';
   const openAttendanceModal = () => {
     if (canManageAttendance) {
+      setIsScholarshipModalOpen(false);
       setIsRegistrationModalOpen(false);
       setIsAttendanceModalOpen(true);
     }
@@ -244,6 +249,7 @@ export default function App() {
     replace = false,
     user: AuthenticatedUser | null = authenticatedUser,
   ) => {
+    setIsScholarshipModalOpen(false);
     if (navigation.page === 'registration') setIsRegistrationModalOpen(true);
     else setIsRegistrationModalOpen(false);
     const currentNavigation = window.history.state?.[NAVIGATION_STATE_KEY];
@@ -259,6 +265,11 @@ export default function App() {
       ...(window.history.state ?? {}),
       [NAVIGATION_STATE_KEY]: navigation,
     };
+    if (navigation.page === 'registration' && isAppNavigation(currentNavigation)) {
+      nextHistoryState[REGISTRATION_RETURN_STATE_KEY] = currentNavigation;
+    } else {
+      delete nextHistoryState[REGISTRATION_RETURN_STATE_KEY];
+    }
     const nextPath = slugForNavigation(navigation);
     if (replace) {
       window.history.replaceState(nextHistoryState, '', nextPath);
@@ -331,6 +342,7 @@ export default function App() {
 
     const handlePopState = (event: PopStateEvent) => {
       const navigation = event.state?.[NAVIGATION_STATE_KEY];
+      setIsScholarshipModalOpen(false);
       setIsRegistrationModalOpen(false);
       applyNavigation(isAppNavigation(navigation) ? navigation : { page: 'public' });
     };
@@ -446,6 +458,7 @@ export default function App() {
         lang={lang}
         onToggleLang={() => setLang((prev) => (prev === 'hi' ? 'en' : 'hi'))}
         onOpenResultModal={() => {
+          setIsScholarshipModalOpen(false);
           setIsRegistrationModalOpen(false);
           setIsResultModalOpen(true);
         }}
@@ -459,19 +472,34 @@ export default function App() {
       {!pendingLoginRole && <NoticeTicker
         notices={notices}
         lang={lang}
-        onNoticeClick={(notice) => setSelectedNotice(notice)}
+        onNoticeClick={(notice) => {
+          setIsScholarshipModalOpen(false);
+          setSelectedNotice(notice);
+        }}
       />}
 
       {isRegistrationModalOpen && (
         <RegistrationCardModal
           isOpen={true}
-          onClose={() => { setIsRegistrationModalOpen(false); if (window.location.pathname === '/student-registration') navigateTo({ page: 'public' }); }}
+          onClose={() => {
+            setIsRegistrationModalOpen(false);
+            const returnNavigation = window.history.state?.[REGISTRATION_RETURN_STATE_KEY];
+            if (isAppNavigation(returnNavigation)) {
+              window.history.back();
+            } else if (window.location.pathname === '/student-registration') {
+              navigateTo({ page: 'public' }, true);
+            }
+          }}
           lang={lang}
         />
       )}
 
       {/* 3. Main View Portals */}
       {!isRegistrationModalOpen && <main className="flex-1">
+        {isScholarshipModalOpen ? (
+          <ScholarshipRegistration isOpen onClose={() => setIsScholarshipModalOpen(false)} />
+        ) : (
+          <>
         {authChecking && (
           <div className="flex min-h-[40vh] items-center justify-center text-sm font-semibold text-slate-500">
             {lang === 'hi' ? 'लॉगिन सत्र जाँचा जा रहा है...' : 'Checking login session...'}
@@ -516,9 +544,13 @@ export default function App() {
               setIsCertModalOpen(true);
             }}
             onOpenRegistrationModal={() => navigateTo({ page: 'registration' })}
+            onOpenScholarshipModal={() => setIsScholarshipModalOpen(true)}
             canManageAttendance={canManageAttendance}
             onOpenAttendanceModal={openAttendanceModal}
-            onOpenGrievance={() => setIsGrievanceModalOpen(true)}
+            onOpenGrievance={() => {
+              setIsScholarshipModalOpen(false);
+              setIsGrievanceModalOpen(true);
+            }}
             onOpenPaymentModal={() => setIsPaymentModalOpen(true)}
             onOpenGallery={() => navigateTo({ page: 'gallery' })}
           />
@@ -539,6 +571,7 @@ export default function App() {
               setIsCertModalOpen(true);
             }}
             onOpenRegistrationModal={() => navigateTo({ page: 'registration' })}
+            onOpenScholarshipModal={() => setIsScholarshipModalOpen(true)}
             canManageAttendance={canManageAttendance}
             onOpenAttendanceModal={openAttendanceModal}
             onOpenGrievance={() => setIsGrievanceModalOpen(true)}
@@ -557,6 +590,7 @@ export default function App() {
                   ['employees', 'Employees'],
                   ['gallery', 'Gallery'],
                   ['registrations', 'Students'],
+                  ['scholarships', 'Scholarship Students'],
                   ['schools', 'Schools'],
                   ['notices', 'Notices'],
                   ['exams', 'Exams'],
@@ -584,7 +618,7 @@ export default function App() {
                   section={adminView}
                   onBack={() => setAdminView('dashboard')}
                 />
-              ) : adminView === 'schools' ? <SchoolManagement onBack={() => setAdminView('dashboard')} /> : adminView === 'registrations' ? <RegistrationDashboard onBack={() => setAdminView('dashboard')} /> : <AdminDashboard
+              ) : adminView === 'scholarships' ? <ScholarshipStudents onBack={() => setAdminView('dashboard')} /> : adminView === 'schools' ? <SchoolManagement onBack={() => setAdminView('dashboard')} /> : adminView === 'registrations' ? <RegistrationDashboard onBack={() => setAdminView('dashboard')} /> : <AdminDashboard
                 metrics={metrics}
                 staffList={staffList}
                 auditLogs={auditLogs}
@@ -659,6 +693,8 @@ export default function App() {
             )}
           </div>
         )}
+          </>
+        )}
       </main>}
 
       {/* 4. Footer */}
@@ -667,7 +703,10 @@ export default function App() {
         onSelectRole={handleSelectRole}
         canManageAttendance={canManageAttendance}
         onOpenAttendanceModal={openAttendanceModal}
-        onOpenGrievance={() => setIsGrievanceModalOpen(true)}
+        onOpenGrievance={() => {
+          setIsScholarshipModalOpen(false);
+          setIsGrievanceModalOpen(true);
+        }}
       />}
 
       {/* Interactive Modals */}

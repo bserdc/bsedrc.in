@@ -419,7 +419,7 @@ export const PublicPortal: React.FC<Props> = ({
                       {lang === 'hi' ? n.titleHi : n.titleEn}
                     </h4>
                     <span className="text-[11px] text-slate-500">
-                      प्रकाशन: {n.publishDate} · श्रेणी: {n.category}
+                      प्रकाशन: {n.publishDate}
                     </span>
                   </div>
 

@@ -339,7 +339,7 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
         </div>
       </div>}
 
-      <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
+      <div className="hidden rounded-2xl border border-blue-200 bg-blue-50 p-5">
         <h2 className="font-black text-blue-950">Student Result Upload</h2>
         <p className="mt-1 text-xs text-blue-800">CSV में registration_no देकर registration form वाले student से result match करें।</p>
         <div className="mt-3 flex flex-wrap items-center gap-3"><button type="button" onClick={downloadResultTemplate} className="rounded-xl border border-blue-300 bg-white px-4 py-3 text-sm font-bold text-blue-800">Download CSV Template</button><input type="file" accept=".csv,text/csv" onChange={e => setResultFile(e.target.files?.[0] || null)} className="rounded-xl border bg-white p-3" /><button type="button" disabled={!resultFile} onClick={() => void importResults()} className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white disabled:opacity-40">Upload Result CSV</button><button type="button" onClick={() => void loadResults()} className="rounded-xl border bg-white px-4 py-3 text-sm font-bold">Load Results</button></div>
@@ -421,36 +421,36 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
           <p className="p-8 text-center text-sm text-slate-500">Loading registrations...</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="min-w-[1120px] w-full table-fixed text-left text-xs">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Registration</th>
-                  <th className="px-4 py-3">Student</th>
-                  <th className="px-4 py-3">Mobile</th>
-                  <th className="px-4 py-3">School</th>
-                  <th className="px-4 py-3">Block</th>
-                  <th className="px-4 py-3">Class</th>
-                  <th className="px-4 py-3">Registered By</th>
-                  <th className="px-4 py-3">Registration Date</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Payment</th>
-                  <th className="px-4 py-3">Actions</th>
+                  <th className="w-[105px] px-2 py-3">Registration</th>
+                  <th className="w-[110px] px-2 py-3">Student</th>
+                  <th className="w-[90px] px-2 py-3">Mobile</th>
+                  <th className="w-[135px] px-2 py-3">School</th>
+                  <th className="w-[90px] px-2 py-3">Block</th>
+                  <th className="w-[55px] px-2 py-3">Class</th>
+                  <th className="w-[85px] px-2 py-3">Registered By</th>
+                  <th className="w-[105px] px-2 py-3">Registration Date</th>
+                  <th className="w-[75px] px-2 py-3">Status</th>
+                  <th className="w-[75px] px-2 py-3">Payment</th>
+                  <th className="w-[195px] px-2 py-3">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filtered.map((row) => (
                   <tr key={row.id} className="hover:bg-blue-50/40">
-                    <td className="px-4 py-3 font-semibold">{row.registration_no || '-'}</td>
-                    <td className="px-4 py-3">{row.name || '-'}</td>
-                    <td className="px-4 py-3">{row.mobile || '-'}</td>
-                    <td className="px-4 py-3">{row.schools?.name || '-'}</td>
-                    <td className="px-4 py-3">{row.blocks?.name || '-'}</td>
-                    <td className="px-4 py-3">{row.classes?.name || '-'}</td>
-                    <td className="px-4 py-3 font-semibold text-indigo-700">{row.registration_source || '-'}</td>
-                    <td className="whitespace-nowrap px-4 py-3">{row.registration_date || row.created_at ? new Date(row.registration_date || row.created_at || '').toLocaleDateString('en-IN') : '-'}</td>
-                    <td className="px-4 py-3">{row.registration_status || '-'}</td>
-                    <td className="px-4 py-3 font-semibold">{paymentLabel(row)}</td>
-                    <td className="whitespace-nowrap px-4 py-3"><button onClick={() => { setEditing(row); setEditName(row.name || ''); setEditFather(row.father_name || ''); setEditDetails({ mother_name: row.mother_name || '', mobile: (row as any).mobile || '', date_of_birth: row.date_of_birth || '', gender: row.gender || '', exam_id: (row as any).exam_id || '' }); }} className="mr-3 font-bold text-blue-700">Edit</button>{latestPayment(row)?.status === 'PENDING' && <button onClick={() => void approveCashPayment(row)} className="mr-3 font-bold text-emerald-700">Mark Cash Paid</button>}<button onClick={() => void deleteRegistration(row)} className="font-bold text-red-600">Delete</button></td>
+                    <td className="px-2 py-3 font-semibold">{row.registration_no || '-'}</td>
+                    <td className="px-2 py-3">{row.name || '-'}</td>
+                    <td className="px-2 py-3">{row.mobile || '-'}</td>
+                    <td className="px-2 py-3">{row.schools?.name || '-'}</td>
+                    <td className="px-2 py-3">{row.blocks?.name || '-'}</td>
+                    <td className="px-2 py-3">{row.classes?.name || '-'}</td>
+                    <td className="px-2 py-3 font-semibold text-indigo-700">{row.registration_source || '-'}</td>
+                    <td className="whitespace-nowrap px-2 py-3">{row.registration_date || row.created_at ? new Date(row.registration_date || row.created_at || '').toLocaleDateString('en-IN') : '-'}</td>
+                    <td className="px-2 py-3">{row.registration_status || '-'}</td>
+                    <td className="px-2 py-3 font-semibold">{paymentLabel(row)}</td>
+                    <td className="whitespace-nowrap px-2 py-3"><button onClick={() => { setEditing(row); setEditName(row.name || ''); setEditFather(row.father_name || ''); setEditDetails({ mother_name: row.mother_name || '', mobile: (row as any).mobile || '', date_of_birth: row.date_of_birth || '', gender: row.gender || '', exam_id: (row as any).exam_id || '' }); }} className="mr-3 font-bold text-blue-700">Edit</button>{latestPayment(row)?.status === 'PENDING' && <button onClick={() => void approveCashPayment(row)} className="mr-3 font-bold text-emerald-700">Mark Cash Paid</button>}<button onClick={() => void deleteRegistration(row)} className="font-bold text-red-600">Delete</button></td>
                   </tr>
                 ))}
                 {filtered.length === 0 && (

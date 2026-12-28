@@ -20,6 +20,7 @@ export const ScholarshipRegistration: React.FC<{ isOpen: boolean; onClose: () =>
   const [announcementAccepted, setAnnouncementAccepted] = useState(false);
   const [photoPreview, setPhotoPreview] = useState('');
   const [paymentId, setPaymentId] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'ONLINE' | 'CASH'>('ONLINE');
   const currentDate = new Date().toLocaleDateString('en-IN');
 
   React.useEffect(() => { apiFetch('/api/scholarship/fee').then(r => r.json()).then(j => { if (j.success) setFee(Number(j.data?.fee_amount_rupees || 0)); }).catch(() => {}); }, [isOpen]);
@@ -105,6 +106,7 @@ export const ScholarshipRegistration: React.FC<{ isOpen: boolean; onClose: () =>
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!form.name || applicationSubmitted) return;
+    if (!photoPreview) { setStatus('Passport photo is required.'); return; }
 
     setBusy(true);
     setStatus('');
@@ -112,14 +114,14 @@ export const ScholarshipRegistration: React.FC<{ isOpen: boolean; onClose: () =>
       const submitApplication = (verifiedPaymentId: string) => apiFetch('/api/scholarship/applications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, payment_id: verifiedPaymentId || undefined }),
+        body: JSON.stringify({ ...form, passport_photo_object_key: photoPreview, payment_id: verifiedPaymentId || undefined, payment_method: paymentMethod }),
       });
 
       let verifiedPaymentId = paymentId;
       let response = await submitApplication(verifiedPaymentId);
       let result = await response.json();
 
-      if (response.status === 402 && !verifiedPaymentId) {
+      if (response.status === 402 && !verifiedPaymentId && paymentMethod === 'ONLINE') {
         const orderResponse = await apiFetch('/api/scholarship/payments/order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -486,6 +488,14 @@ export const ScholarshipRegistration: React.FC<{ isOpen: boolean; onClose: () =>
               )}
 
               <div className={step === 3 ? "mx-auto mt-6 flex max-w-[210mm] flex-wrap justify-between gap-3" : "hidden"}>
+                <div className="w-full rounded-xl border border-blue-200 bg-blue-50 p-4">
+                  <p className="text-sm font-bold text-slate-800">Payment Method</p>
+                  <div className="mt-2 flex gap-4 text-sm font-semibold">
+                    <label><input type="radio" checked={paymentMethod === 'ONLINE'} onChange={() => setPaymentMethod('ONLINE')} /> Online</label>
+                    <label><input type="radio" checked={paymentMethod === 'CASH'} onChange={() => setPaymentMethod('CASH')} /> Cash Payment</label>
+                  </div>
+                  {paymentMethod === 'CASH' && <p className="mt-2 text-xs text-amber-700">Cash payment admin verification के बाद ही paid माना जाएगा।</p>}
+                </div>
                 <button
                   type="button"
                   onClick={() => setStep(2)}

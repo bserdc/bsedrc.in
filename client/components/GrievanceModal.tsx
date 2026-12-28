@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { X, MessageSquare, CheckCircle2, AlertTriangle, Send } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { X, MessageSquare, CheckCircle2, AlertTriangle, Send, Paperclip } from 'lucide-react';
 import { api } from '../services/api';
+import type { BlockItem } from '../types';
 
 interface Props {
   isOpen: boolean;
@@ -12,15 +13,35 @@ export const GrievanceModal: React.FC<Props> = ({ isOpen, onClose, lang }) => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [district, setDistrict] = useState('Madhepura');
-  const [category, setCategory] = useState('Admit Card Issue');
+  const [registrationNo, setRegistrationNo] = useState('');
+  const [blockId, setBlockId] = useState('');
+  const [blocks, setBlocks] = useState<BlockItem[]>([]);
+  const [category, setCategory] = useState('Registration Card');
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
+  const [attachment, setAttachment] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [successTicket, setSuccessTicket] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const attachmentInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    api.getBlocks()
+      .then(items => {
+        if (!Array.isArray(items)) throw new Error('Unable to load block options.');
+        if (active) setBlocks(items);
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : 'Unable to load block options. Please try again.');
+      });
+    return () => { active = false; };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
+  const districtBlocks = blocks.filter(block => block.districtName.toLowerCase() === district.toLowerCase());
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -30,9 +51,12 @@ export const GrievanceModal: React.FC<Props> = ({ isOpen, onClose, lang }) => {
         name,
         phone,
         district,
+        registrationNo: registrationNo.trim() || undefined,
+        block: districtBlocks.find(block => block.id === blockId)?.nameEn || '',
         category,
         subject,
         description,
+        attachment: attachment || undefined,
       });
       setSuccessTicket(res.data.ticketNo);
     } catch (err: any) {
@@ -133,7 +157,7 @@ export const GrievanceModal: React.FC<Props> = ({ isOpen, onClose, lang }) => {
                   </label>
                   <select
                     value={district}
-                    onChange={(e) => setDistrict(e.target.value)}
+                    onChange={(e) => { setDistrict(e.target.value); setBlockId(''); }}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-amber-500 focus:outline-hidden"
                   >
                     <option value="Madhepura">मधेपुरा (Madhepura)</option>
@@ -151,11 +175,40 @@ export const GrievanceModal: React.FC<Props> = ({ isOpen, onClose, lang }) => {
                     onChange={(e) => setCategory(e.target.value)}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-amber-500 focus:outline-hidden"
                   >
-                    <option value="Admit Card Issue">प्रवेश पत्र त्रुटि (Admit Card Issue)</option>
-                    <option value="Marksheet Correction">अंकपत्र संशोधन (Marksheet Correction)</option>
-                    <option value="Attendance Sync">उपस्थिति जिओ-फेंस (Attendance Sync)</option>
-                    <option value="Online Payment / Honorarium">मानदेय / शुल्क समस्या</option>
-                    <option value="Other">अन्य (General Inquiry)</option>
+                    <option value="Registration Card">पंजीकरण कार्ड (Registration Card)</option>
+                    <option value="Scholarship Form">छात्रवृत्ति फॉर्म (Scholarship Form)</option>
+                    <option value="Admit Card">प्रवेश पत्र (Admit Card)</option>
+                    <option value="Exam">परीक्षा (Exam)</option>
+                    <option value="Result">परिणाम (Result)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    {lang === 'hi' ? 'पंजीकरण नंबर (वैकल्पिक)' : 'Registration No. (Optional)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={registrationNo}
+                    onChange={(e) => setRegistrationNo(e.target.value)}
+                    placeholder={lang === 'hi' ? 'पंजीकरण नंबर' : 'Registration number'}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-amber-500 focus:outline-hidden"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    {lang === 'hi' ? 'प्रखंड (Block)' : 'Block'} *
+                  </label>
+                  <select
+                    required
+                    value={blockId}
+                    onChange={(e) => setBlockId(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-amber-500 focus:outline-hidden"
+                  >
+                    <option value="">{lang === 'hi' ? 'प्रखंड चुनें' : 'Select Block'}</option>
+                    {districtBlocks.map(block => <option key={block.id} value={block.id}>{block.nameEn || block.nameHi}</option>)}
                   </select>
                 </div>
               </div>
@@ -186,6 +239,50 @@ export const GrievanceModal: React.FC<Props> = ({ isOpen, onClose, lang }) => {
                   placeholder="कृपया समस्या का पूर्ण विवरण व रोल नंबर/कोड दर्ज करें..."
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-amber-500 focus:outline-hidden"
                 />
+              </div>
+
+              <div>
+                <input
+                  ref={attachmentInputRef}
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0] || null;
+                    if (file && file.size > 5 * 1024 * 1024) {
+                      setAttachment(null);
+                      event.target.value = '';
+                      setError('फ़ाइल 5 MB से बड़ी नहीं होनी चाहिए।');
+                      return;
+                    }
+                    setAttachment(file);
+                    setError(null);
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => attachmentInputRef.current?.click()}
+                  className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  <Paperclip className="h-4 w-4" />
+                  {lang === 'hi' ? 'दस्तावेज़ जोड़ें' : 'Attach Document'}
+                </button>
+                <span className="ml-2 text-[11px] text-slate-500">PDF, JPG या PNG · अधिकतम 5 MB</span>
+                {attachment && (
+                  <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                    <span className="min-w-0 truncate">{attachment.name} · {(attachment.size / (1024 * 1024)).toFixed(2)} MB</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAttachment(null);
+                        if (attachmentInputRef.current) attachmentInputRef.current.value = '';
+                      }}
+                      className="shrink-0 font-bold text-red-600 hover:text-red-700"
+                    >
+                      हटाएँ
+                    </button>
+                  </div>
+                )}
               </div>
 
               {error && (

@@ -29,6 +29,7 @@ import { StudentPortal } from './pages/StudentPortal';
 import { StaffAttendancePortal } from './pages/StaffAttendancePortal';
 import { LoginPage } from './pages/LoginPage';
 import { ScholarshipStudents } from './pages/ScholarshipStudents';
+import { HelpdeskAdmin } from './pages/HelpdeskAdmin';
 
 import { api, apiFetch } from './services/api';
 import { 
@@ -594,6 +595,7 @@ export default function App() {
                   ['schools', 'Schools'],
                   ['notices', 'Notices'],
                   ['exams', 'Exams'],
+                  ['helpdesk', 'Help Desk'],
                   ['recovery', 'Recycle Bin'],
                 ] as const).map(([view, label]) => (
                   <button
@@ -613,7 +615,7 @@ export default function App() {
             )}
             {currentRole === 'admin' && (
               <>
-              {adminView === 'recovery' ? <AdminDataRecovery onBack={() => setAdminView('dashboard')} /> : adminView === 'exams' ? <ExamManagement onBack={() => setAdminView('dashboard')} /> : adminView === 'notices' ? <AdminContentPage section="notices" onBack={() => setAdminView('dashboard')} /> : adminView === 'employees' || adminView === 'gallery' ? (
+              {adminView === 'helpdesk' ? <HelpdeskAdmin onBack={() => setAdminView('dashboard')} /> : adminView === 'recovery' ? <AdminDataRecovery onBack={() => setAdminView('dashboard')} /> : adminView === 'exams' ? <ExamManagement onBack={() => setAdminView('dashboard')} /> : adminView === 'notices' ? <AdminContentPage section="notices" onBack={() => setAdminView('dashboard')} /> : adminView === 'employees' || adminView === 'gallery' ? (
                 <AdminSectionPage
                   section={adminView}
                   onBack={() => setAdminView('dashboard')}

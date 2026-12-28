@@ -1,5 +1,6 @@
 import { useEffect,useState } from 'react'; import { ArrowLeft,Pencil,Trash2 } from 'lucide-react'; import { apiFetch,api } from '../services/api'; import type { BlockItem } from '../types';
-type Exam={id:string;name:string;code:string;description?:string;exam_date?:string;registration_last_date?:string;district_id?:string;block_id?:string}; const blank={name:'',code:'',description:'',exam_date:'',registration_last_date:'',district_id:'',block_id:''}; const call=async(path:string,init?:RequestInit)=>{const t=localStorage.getItem('bsedrc.authToken');const r=await apiFetch('/api/admin-dashboard'+path,{...init,headers:{'Content-Type':'application/json',Authorization:t?'Bearer '+t:''}});const j=await r.json();if(!r.ok||!j.success)throw Error(j.message);return j.data};
+const classes=['4th','5th','6th','7th','8th','9th','10th','11th','12th'];
+type Exam={id:string;name:string;code:string;description?:string;exam_date?:string;registration_last_date?:string;district_id?:string;block_id?:string;applicable_classes?:string[]}; const blank={name:'',code:'',description:'',exam_date:'',registration_last_date:'',district_id:'',block_id:'',applicable_classes:[...classes]}; const call=async(path:string,init?:RequestInit)=>{const t=localStorage.getItem('bsedrc.authToken');const r=await apiFetch('/api/admin-dashboard'+path,{...init,headers:{'Content-Type':'application/json',Authorization:t?'Bearer '+t:''}});const j=await r.json();if(!r.ok||!j.success)throw Error(j.message);return j.data};
 type AdminResult = { id: string; registration_no?: string; roll_no?: string; student_name?: string; students?: { name?: string } | null; exam_name?: string; result_status?: string; percentage?: number | string; block_name?: string; class_name?: string; school_name?: string };
 
 function ResultUpload() {
@@ -75,4 +76,63 @@ function ResultUpload() {
   </div>
  </div>;
 }
-export function ExamManagement({onBack}:{onBack:()=>void}){const[items,setItems]=useState<Exam[]>([]),[blocks,setBlocks]=useState<BlockItem[]>([]),[editing,setEditing]=useState<string|null>(null),[form,setForm]=useState(blank),[msg,setMsg]=useState('');const load=async()=>{try{setItems(await call('/exams'));setBlocks(await api.getBlocks())}catch(e:any){setMsg(e.message)}};useEffect(()=>{void load()},[]);const save=async(e:React.FormEvent)=>{e.preventDefault();try{await call(editing?'/exams/'+editing:'/exams',{method:editing?'PATCH':'POST',body:JSON.stringify({...form,is_active:true})});setEditing(null);setForm(blank);await load()}catch(e:any){setMsg(e.message)}};return <div className="space-y-6"><button onClick={onBack} className="rounded-xl border bg-white px-4 py-2 font-bold"><ArrowLeft className="inline h-4 w-4"/> Dashboard</button><form onSubmit={save} className="grid gap-3 rounded-2xl border bg-white p-5 sm:grid-cols-2"><input required placeholder="Exam name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} className="rounded-xl border p-3"/><input required placeholder="Exam code" value={form.code} onChange={e=>setForm({...form,code:e.target.value})} className="rounded-xl border p-3"/><select required value={form.block_id} onChange={e=>{const b=blocks.find(x=>x.id===e.target.value);setForm({...form,block_id:e.target.value,district_id:b?.districtId||''})}} className="rounded-xl border p-3"><option value="">Select District / Block</option><option value="ALL_BLOCKS">All Districts / All Blocks</option>{blocks.filter(b=>b.id!=='ALL_BLOCKS').map(b=><option key={b.id} value={b.id}>{b.districtName} / {b.nameEn||b.nameHi}</option>)}</select><input required type="date" value={form.exam_date} onChange={e=>setForm({...form,exam_date:e.target.value})} className="rounded-xl border p-3"/><input required type="date" value={form.registration_last_date} onChange={e=>setForm({...form,registration_last_date:e.target.value})} className="rounded-xl border p-3"/><textarea placeholder="Description" value={form.description} onChange={e=>setForm({...form,description:e.target.value})} className="rounded-xl border p-3 sm:col-span-2"/><button className="rounded-xl bg-blue-600 p-3 font-bold text-white sm:col-span-2">{editing?'Update exam':'Add exam'}</button></form>{msg&&<p>{msg}</p>}<div className="space-y-3">{items.map(x=><div key={x.id} className="flex justify-between rounded-2xl border bg-white p-4"><div><b>{x.name}</b><p>{x.code} · {x.exam_date||'-'}</p></div><button onClick={()=>{setEditing(x.id);setForm({...blank,name:x.name,code:x.code,description:x.description||'',exam_date:x.exam_date||'',registration_last_date:x.registration_last_date||'',district_id:x.district_id||'',block_id:x.block_id||'ALL_BLOCKS'})}}><Pencil/></button></div>)}</div><ResultUpload/></div>}
+export function ExamManagement({onBack}:{onBack:()=>void}) {
+ const [items,setItems]=useState<Exam[]>([]);
+ const [blocks,setBlocks]=useState<BlockItem[]>([]);
+ const [editing,setEditing]=useState<string|null>(null);
+ const [form,setForm]=useState(blank);
+ const [msg,setMsg]=useState('');
+ const load=async()=>{try{setItems(await call('/exams'));setBlocks(await api.getBlocks())}catch(e:any){setMsg(e.message)}};
+ useEffect(()=>{void load()},[]);
+ const save=async(e:React.FormEvent)=>{
+  e.preventDefault();
+  try{
+   await call(editing?'/exams/'+editing:'/exams',{method:editing?'PATCH':'POST',body:JSON.stringify({...form,is_active:true})});
+   setEditing(null);
+   setForm(blank);
+   await load();
+  }catch(e:any){setMsg(e.message)}
+ };
+ const remove=async(exam:Exam)=>{
+  if(!window.confirm(`Delete "${exam.name}"?`))return;
+  try{
+   await call(`/exams/${exam.id}`,{method:'DELETE'});
+   setMsg('Exam deleted successfully.');
+   await load();
+  }catch(e:any){setMsg(e.message)}
+ };
+ return <div className="space-y-6">
+  <button onClick={onBack} className="rounded-xl border bg-white px-4 py-2 font-bold"><ArrowLeft className="inline h-4 w-4"/> Dashboard</button>
+  <form onSubmit={save} className="grid gap-3 rounded-2xl border bg-white p-5 sm:grid-cols-2">
+   <input required placeholder="Exam name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} className="rounded-xl border p-3"/>
+   <input required placeholder="Exam code" value={form.code} onChange={e=>setForm({...form,code:e.target.value})} className="rounded-xl border p-3"/>
+   <select required value={form.block_id} onChange={e=>{const b=blocks.find(x=>x.id===e.target.value);setForm({...form,block_id:e.target.value,district_id:b?.districtId||''})}} className="rounded-xl border p-3">
+    <option value="">Select District / Block</option><option value="ALL_BLOCKS">All Districts / All Blocks</option>
+    {blocks.filter(b=>b.id!=='ALL_BLOCKS').map(b=><option key={b.id} value={b.id}>{b.districtName} / {b.nameEn||b.nameHi}</option>)}
+   </select>
+   <input required type="date" value={form.exam_date} onChange={e=>setForm({...form,exam_date:e.target.value})} className="rounded-xl border p-3"/>
+   <input required type="date" value={form.registration_last_date} onChange={e=>setForm({...form,registration_last_date:e.target.value})} className="rounded-xl border p-3"/>
+   <fieldset className="rounded-xl border bg-blue-50 p-4 sm:col-span-2">
+    <legend className="px-1 font-bold">Applicable Classes</legend>
+    <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
+     {classes.map(className=><label key={className} className="rounded-lg bg-white p-2 text-sm">
+      <input type="checkbox" checked={form.applicable_classes.includes(className)} onChange={e=>setForm({...form,applicable_classes:e.target.checked?[...form.applicable_classes,className]:form.applicable_classes.filter(value=>value!==className)})}/> {className}
+     </label>)}
+    </div>
+   </fieldset>
+   <textarea placeholder="Description" value={form.description} onChange={e=>setForm({...form,description:e.target.value})} className="rounded-xl border p-3 sm:col-span-2"/>
+   <button className="rounded-xl bg-blue-600 p-3 font-bold text-white sm:col-span-2">{editing?'Update exam':'Add exam'}</button>
+  </form>
+  {msg&&<p>{msg}</p>}
+  <div className="space-y-3">
+   {items.map(x=><div key={x.id} className="flex min-w-0 items-center justify-between gap-4 rounded-2xl border bg-white p-4">
+    <div className="min-w-0 flex-1 break-words"><b>{x.name}</b><p>{x.code} · {x.exam_date||'-'}</p><p className="text-xs text-slate-500">{x.applicable_classes?.length?x.applicable_classes.join(', '):classes.join(', ')}</p></div>
+    <div className="flex shrink-0 items-center gap-2">
+     <button type="button" aria-label={`Edit ${x.name}`} onClick={()=>{setEditing(x.id);setForm({...blank,name:x.name,code:x.code,description:x.description||'',exam_date:x.exam_date||'',registration_last_date:x.registration_last_date||'',district_id:x.district_id||'',block_id:x.block_id||'ALL_BLOCKS',applicable_classes:x.applicable_classes?.length?x.applicable_classes:[...classes]})}} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-blue-700"><Pencil className="h-5 w-5"/></button>
+     <button type="button" aria-label={`Delete ${x.name}`} onClick={()=>void remove(x)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-red-600"><Trash2 className="h-5 w-5"/></button>
+    </div>
+   </div>)}
+  </div>
+  <ResultUpload/>
+ </div>
+}

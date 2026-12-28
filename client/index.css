@@ -7,6 +7,12 @@
 }
 
 /* Registration portal fallback colors for arbitrary utility classes. */
+
+/* Keep admin record actions comfortably inside their cards. */
+.space-y-3 > div.flex.items-center.justify-between > div:last-child {
+  margin-right: 0.75rem;
+  flex-shrink: 0;
+}
 .bg-\[\#08152e\] { background-color: #08152e !important; }
 .bg-\[\#f4f7fb\] { background-color: #f4f7fb !important; }
 .text-\[\#08152e\] { color: #08152e !important; }

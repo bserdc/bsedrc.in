@@ -21,21 +21,20 @@ type School = { id: string; name: string; udise_code?: string | null };
 export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, employeeMode = false }) => {
   const [form, setForm] = useState<Record<string, string>>({ session: '2026-27' });
   const [photo, setPhoto] = useState<File | null>(null);
-  const [cropSource, setCropSource] = useState<File | null>(null);
   const [photoPickerOpen, setPhotoPickerOpen] = useState(false);
   const [fee, setFee] = useState<number | null>(null);
   const [blocksApi, setBlocksApi] = useState<BlockItem[]>([]);
   const [schools, setSchools] = useState<SchoolItem[]>([]);
   const [classesApi, setClassesApi] = useState<{ id: string; name: string }[]>([]);
-  const [exams, setExams] = useState<{ id: string; name: string; exam_date?: string | null; block_id?: string | null; district_id?: string | null }[]>([]);
+  const [exams, setExams] = useState<{ id: string; name: string; exam_date?: string | null; block_id?: string | null; district_id?: string | null; block_name?: string | null; applicable_classes?: string[] | null }[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [registered, setRegistered] = useState<{ applicationId: string; regNo: string | null; districtId: string; blockId: string } | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [validationErrors, setValidationErrors] = useState({ block: '', class: '' });
 
   const set = (key: string, value: string) => setForm(current => ({ ...current, [key]: value }));
-  const selectPhoto = (file?: File) => { if (file && file.type.startsWith('image/')) { setCropSource(file); setPhotoPickerOpen(false); } };
-  const cropPhoto = () => { if (!cropSource) return; const image = new Image(); image.onload = () => { const size = Math.min(image.width, image.height); const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size; canvas.getContext('2d')?.drawImage(image, (image.width - size) / 2, (image.height - size) / 2, size, size, 0, 0, size, size); canvas.toBlob(blob => { if (blob) setPhoto(new File([blob], cropSource.name, { type: cropSource.type || 'image/jpeg' })); setCropSource(null); }, cropSource.type || 'image/jpeg', 0.92); }; image.src = URL.createObjectURL(cropSource); };
+  const selectPhoto = (file?: File) => { if (file && file.type.startsWith('image/')) { setPhoto(file); setPhotoPickerOpen(false); } };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -171,14 +170,33 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
     }
   };
 
+  const selectedExam = exams.find(exam => exam.id === form.exam_id);
+  const examClasses = selectedExam?.applicable_classes?.filter((className): className is string => typeof className === 'string') || [];
+  const availableClasses = classesApi.length ? classesApi.map(item => item.name) : classes;
+  const selectedBlock = blocksApi.find(block => blockLabel(block) === form.block_name);
+  const examBlock = blocksApi.find(block => String(block.id) === String(selectedExam?.block_id));
+  const examBlockName = selectedExam?.block_name || (examBlock ? blockLabel(examBlock) : 'assigned');
+  const blockValidationError = validationErrors.block || (
+    selectedExam?.block_id && form.block_name && String(selectedExam.block_id) !== String(selectedBlock?.id)
+      ? `This exam is only for the ${examBlockName} block.`
+      : ''
+  );
+  const classValidationError = validationErrors.class || (
+    form.class_name && examClasses.length && !examClasses.some(className => className.trim().toLowerCase() === form.class_name.trim().toLowerCase())
+      ? `This exam is only for classes: ${examClasses.join(', ')}.`
+      : ''
+  );
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
     setMessage('');
+    if (blockValidationError || classValidationError) return;
     const block = blocksApi.find(b => blockLabel(b) === form.block_name);
     const school = schools.find(s => s.id === form.school_id);
     if (!block) { setMessage('Select a valid block.'); return; }
     if (!school) { setMessage('Select a school.'); return; }
+    if (!photo) { setMessage('Student photo is required.'); return; }
     setSubmitting(true);
     try {
       const body = new FormData();
@@ -210,7 +228,14 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
       setMessage(`Registration submitted! Registration No: ${regNo || 'generated'}. Payment status will be updated separately.`);
       if (!employeeMode) await startPayment(applicationId, block.districtId, block.id, form.name || '');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Registration submission failed');
+      const errorMessage = err instanceof Error ? err.message : 'Registration submission failed';
+      if (errorMessage.startsWith('This exam is only for the')) {
+        setValidationErrors(current => ({ ...current, block: errorMessage }));
+      } else if (errorMessage.startsWith('This exam is only for classes:')) {
+        setValidationErrors(current => ({ ...current, class: errorMessage }));
+      } else {
+        setError(errorMessage);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -267,7 +292,7 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
               <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">Secure form</span>
             </div>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <label className="text-sm font-bold sm:col-span-2">Exam (optional)<select value={form.exam_id || ''} onChange={e => { const exam = exams.find(item => String(item.id) === String(e.target.value)); const block = blocksApi.find(item => String(item.id) === String(exam?.block_id)); setForm(current => ({ ...current, exam_id: e.target.value, block_name: block ? blockLabel(block) : current.block_name, district_id: block?.districtId || current.district_id, school_id: '' })); }} className={inputCls}><option value="">Select Exam</option>{exams.map(exam => <option key={exam.id} value={String(exam.id)}>{exam.name}{exam.block_name ? ` — प्रखंड: ${exam.block_name}` : ' — सभी प्रखंड'}{exam.exam_date ? ` — ${exam.exam_date}` : ''}</option>)}</select></label>
+              <label className="text-sm font-bold sm:col-span-2">Exam (optional)<select value={form.exam_id || ''} onChange={e => { const exam = exams.find(item => String(item.id) === String(e.target.value)); const block = blocksApi.find(item => String(item.id) === String(exam?.block_id)); setValidationErrors({ block: '', class: '' }); setError(''); setForm(current => ({ ...current, exam_id: e.target.value, block_name: block ? blockLabel(block) : exam?.block_id ? '' : current.block_name, district_id: block?.districtId || (exam?.block_id ? '' : current.district_id), class_name: exam?.applicable_classes?.length && !exam.applicable_classes.some(className => className.trim().toLowerCase() === (current.class_name || '').trim().toLowerCase()) ? '' : current.class_name, school_id: '' })); }} className={inputCls}><option value="">Select Exam</option>{exams.map(exam => <option key={exam.id} value={String(exam.id)}>{exam.name}{exam.block_name ? ` — प्रखंड: ${exam.block_name}` : ' — सभी प्रखंड'}{exam.exam_date ? ` — ${exam.exam_date}` : ''}</option>)}</select></label>
               {fields.map(([key, label, required, type]) => (
                 <label className="text-sm font-bold" key={key}>
                   {label}
@@ -283,10 +308,11 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
               </label>
               <label className="text-sm font-bold">
                 Block
-                <select required value={form.block_name || ''} onChange={e => { const block = blocksApi.find(item => blockLabel(item) === e.target.value); const matchingExam = exams.find(exam => String(exam.block_id) === String(block?.id)); setForm(current => ({ ...current, block_name: e.target.value, district_id: block?.districtId || '', exam_id: current.exam_id || (matchingExam ? String(matchingExam.id) : ''), school_id: '' })); }} className={inputCls}>
+                <select required value={form.block_name || ''} onChange={e => { const block = blocksApi.find(item => blockLabel(item) === e.target.value); const matchingExam = exams.find(exam => String(exam.block_id) === String(block?.id)); setValidationErrors(current => ({ ...current, block: '' })); setError(''); setForm(current => ({ ...current, block_name: e.target.value, district_id: block?.districtId || '', exam_id: current.exam_id || (matchingExam ? String(matchingExam.id) : ''), school_id: '' })); }} className={inputCls}>
                   <option value="">Select Block</option>
                   {(blocksApi.length ? blocksApi.map(blockLabel) : blocks).map(b => <option key={b}>{b}</option>)}
                 </select>
+                {blockValidationError && <span role="alert" className="mt-1 block text-xs font-semibold text-red-700">{blockValidationError}</span>}
               </label>
               <label className="text-sm font-bold">
                 School Name
@@ -301,10 +327,12 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
               <label className="text-sm font-bold">District<input readOnly value={blocksApi.find(block => blockLabel(block) === form.block_name)?.districtName || ''} className={`${inputCls} bg-slate-100`} /></label>
               <label className="text-sm font-bold">
                 Class
-                <select required value={form.class_name || ''} onChange={e => set('class_name', e.target.value)} className={inputCls}>
+                <select required value={form.class_name || ''} onChange={e => { setValidationErrors(current => ({ ...current, class: '' })); setError(''); set('class_name', e.target.value); }} className={inputCls}>
                   <option value="">Select Class</option>
-                  {(classesApi.length ? classesApi.map(c => c.name) : classes).map(c => <option key={c}>{c}</option>)}
+                  {availableClasses.map(className => <option key={className}>{className}</option>)}
                 </select>
+                {classValidationError && <span role="alert" className="mt-1 block text-xs font-semibold text-red-700">{classValidationError}</span>}
+                {!classValidationError && examClasses.length > 0 && <span className="mt-1 block text-xs font-semibold text-blue-700">This exam is only for: {examClasses.join(', ')}.</span>}
               </label>
             </div>
           </div>
@@ -313,9 +341,8 @@ export const RegistrationCardModal: React.FC<Props> = ({ isOpen, onClose, lang, 
             <div className="rounded-[2rem] border border-white/80 bg-white/80 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.10)] backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_55px_rgba(37,99,235,0.14)]">
               <h3 className="text-xl font-black text-slate-950">Candidate photo <span className="text-slate-400">(optional)</span></h3>
               <button type="button" onClick={() => setPhotoPickerOpen(true)} className="group relative mt-5 flex w-full items-center gap-4 overflow-hidden rounded-2xl border border-blue-200/80 bg-gradient-to-br from-white via-blue-50 to-indigo-50 p-4 text-left shadow-[0_12px_30px_rgba(37,99,235,0.12)] transition duration-300 hover:-translate-y-1 hover:border-blue-400 hover:shadow-[0_18px_35px_rgba(37,99,235,0.2)]"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 p-2 shadow-lg shadow-blue-600/25"><img src="/assets/camera.svg" alt="Camera" className="h-full w-full" /></span><span><strong className="block text-sm text-slate-900">{photo ? 'Photo बदलें' : 'Photo upload करें'}</strong><small className="text-xs text-slate-500">Gallery या camera से photo चुनें</small></span><span className="ml-auto text-xl text-blue-600 transition group-hover:translate-x-1">→</span></button>
-              <p className="mt-2 text-xs text-slate-500">Photo optional है। Photo चुनने के बाद crop करके save करें।</p>
-              {cropSource && <div className="mt-4 rounded-xl border bg-slate-50 p-3"><p className="text-sm font-bold">Photo crop करें</p><img src={URL.createObjectURL(cropSource)} alt="Crop preview" className="mx-auto mt-2 h-48 w-48 rounded-lg object-cover" /><button type="button" onClick={cropPhoto} className="mt-3 w-full rounded-lg bg-blue-700 px-3 py-2 text-sm font-bold text-white">Crop करके उपयोग करें</button></div>}
-              {photoPickerOpen && <div className="fixed inset-0 z-[120] flex items-end justify-center bg-slate-950/50 p-3 backdrop-blur-sm sm:items-center"><div className="w-full max-w-sm animate-[fadeIn_.2s_ease-out] rounded-3xl bg-white p-5 shadow-2xl"><div className="mb-5 flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-widest text-blue-600">Student photo</p><h4 className="text-lg font-black text-slate-950">Photo कहाँ से लें?</h4></div><button type="button" onClick={() => setPhotoPickerOpen(false)} className="rounded-full bg-slate-100 px-3 py-1 text-xl text-slate-500">×</button></div><div className="grid grid-cols-2 gap-3"><label className="cursor-pointer rounded-2xl border border-blue-100 bg-blue-50 p-5 text-center transition hover:-translate-y-1 hover:border-blue-400 hover:shadow-md"><span className="text-3xl">🖼️</span><strong className="mt-2 block text-sm">Gallery</strong><small className="text-xs text-slate-500">Existing photo चुनें</small><input type="file" accept="image/jpeg,image/png" onChange={e => selectPhoto(e.target.files?.[0])} className="hidden" /></label><label className="cursor-pointer rounded-2xl border border-indigo-100 bg-indigo-50 p-5 text-center transition hover:-translate-y-1 hover:border-indigo-400 hover:shadow-md"><span className="text-3xl">📷</span><strong className="mt-2 block text-sm">Camera</strong><small className="text-xs text-slate-500">नई photo लें</small><input type="file" accept="image/jpeg,image/png" capture="environment" onChange={e => selectPhoto(e.target.files?.[0])} className="hidden" /></label></div><p className="mt-4 text-center text-[11px] text-slate-400">Photo लेने के बाद crop option मिलेगा</p></div></div>}
+              <p className="mt-2 text-xs text-slate-500">Photo optional है। चुनी हुई photo सीधे उपयोग होगी।</p>
+              {photoPickerOpen && <div className="fixed inset-0 z-[120] flex items-end justify-center bg-slate-950/50 p-3 backdrop-blur-sm sm:items-center"><div className="w-full max-w-sm animate-[fadeIn_.2s_ease-out] rounded-3xl bg-white p-5 shadow-2xl"><div className="mb-5 flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-widest text-blue-600">Student photo</p><h4 className="text-lg font-black text-slate-950">Photo कहाँ से लें?</h4></div><button type="button" onClick={() => setPhotoPickerOpen(false)} className="rounded-full bg-slate-100 px-3 py-1 text-xl text-slate-500">×</button></div><div className="grid grid-cols-2 gap-3"><label className="cursor-pointer rounded-2xl border border-blue-100 bg-blue-50 p-5 text-center transition hover:-translate-y-1 hover:border-blue-400 hover:shadow-md"><span className="text-3xl">🖼️</span><strong className="mt-2 block text-sm">Gallery</strong><small className="text-xs text-slate-500">Existing photo चुनें</small><input type="file" accept="image/jpeg,image/png" onChange={e => selectPhoto(e.target.files?.[0])} className="hidden" /></label><label className="cursor-pointer rounded-2xl border border-indigo-100 bg-indigo-50 p-5 text-center transition hover:-translate-y-1 hover:border-indigo-400 hover:shadow-md"><span className="text-3xl">📷</span><strong className="mt-2 block text-sm">Camera</strong><small className="text-xs text-slate-500">नई photo लें</small><input type="file" accept="image/jpeg,image/png" capture="environment" onChange={e => selectPhoto(e.target.files?.[0])} className="hidden" /></label></div><p className="mt-4 text-center text-[11px] text-slate-400">Photo choose karne ke baad seedhe use hogi</p></div></div>}
               {photo && <img src={URL.createObjectURL(photo)} alt="Student preview" className="mx-auto mt-4 h-28 w-24 rounded-lg object-cover" />}
             </div>
 

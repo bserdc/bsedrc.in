@@ -18,6 +18,16 @@ interface Props {
   defaultRollNo?: string;
 }
 
+interface ScholarshipReceiptLookup {
+  registration_no: string;
+  student_name: string;
+  scholarship_session: string;
+  receipt_no: string;
+  fee_amount_paise: number;
+  payment_method: string;
+  paid_at: string;
+}
+
 export const PaymentModal: React.FC<Props> = ({
   isOpen,
   onClose,
@@ -41,6 +51,8 @@ export const PaymentModal: React.FC<Props> = ({
   const [blocks, setBlocks] = useState<any[]>([]);
   const [studentInfo, setStudentInfo] = useState<any>(null);
   const [lookupLoading, setLookupLoading] = useState(false);
+  const [paidScholarshipReceipt, setPaidScholarshipReceipt] = useState<ScholarshipReceiptLookup | null>(null);
+  const [scholarshipReceiptLoading, setScholarshipReceiptLoading] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState<'form' | 'checkout' | 'success'>('form');
@@ -131,6 +143,39 @@ export const PaymentModal: React.FC<Props> = ({
 
   if (!isOpen) return null;
 
+  const findPaidScholarshipReceipt = async () => {
+    const response = await apiFetch(
+      `/api/scholarship/receipt?registration_no=${encodeURIComponent(registrationNo.trim())}&scholarship_session=2026-27`,
+      { cache: 'no-store' },
+    );
+    if (response.status === 404) return null;
+    const result = await response.json() as {
+      success?: boolean;
+      message?: string;
+      data?: ScholarshipReceiptLookup;
+    };
+    if (!response.ok || !result.success || !result.data) {
+      throw new Error(result.message || 'छात्रवृत्ति भुगतान स्थिति नहीं देखी जा सकी।');
+    }
+    return result.data;
+  };
+
+  const checkScholarshipPayment = async () => {
+    if (!registrationNo.trim()) {
+      setError('पहले Registration No. दर्ज करें।');
+      return;
+    }
+    setScholarshipReceiptLoading(true);
+    setError(null);
+    try {
+      setPaidScholarshipReceipt(await findPaidScholarshipReceipt());
+    } catch (receiptError) {
+      setError(receiptError instanceof Error ? receiptError.message : 'छात्रवृत्ति भुगतान स्थिति नहीं देखी जा सकी।');
+    } finally {
+      setScholarshipReceiptLoading(false);
+    }
+  };
+
   const handleCreateOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -138,6 +183,13 @@ export const PaymentModal: React.FC<Props> = ({
     try {
       if (!studentInfo) throw new Error('पहले valid registration details load करें');
       const isScholarshipPayment = serviceType === 'SCHOLARSHIP_APPLICATION';
+      if (isScholarshipPayment) {
+        const paidReceipt = await findPaidScholarshipReceipt();
+        if (paidReceipt) {
+          setPaidScholarshipReceipt(paidReceipt);
+          return;
+        }
+      }
       const paymentRoute = isScholarshipPayment ? '/api/scholarship/payments' : '/api/student-registration/payments';
       const response = await apiFetch(`${paymentRoute}/order`, {
         method: 'POST',
@@ -279,7 +331,11 @@ export const PaymentModal: React.FC<Props> = ({
                 </label>
                 <select
                   value={serviceType}
-                  onChange={(e) => setServiceType(e.target.value)}
+                  onChange={(e) => {
+                    setServiceType(e.target.value);
+                    setPaidScholarshipReceipt(null);
+                    setError(null);
+                  }}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-semibold"
                 >
                   {Object.entries(feeMap).map(([key, item]) => (
@@ -353,7 +409,7 @@ export const PaymentModal: React.FC<Props> = ({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Registration No.</label>
-                  <input type="text" value={registrationNo} onChange={(e) => setRegistrationNo(e.target.value)} placeholder="MPE-2026-MAD-001" className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono" />
+                  <input type="text" value={registrationNo} onChange={(e) => { setRegistrationNo(e.target.value); setPaidScholarshipReceipt(null); }} placeholder="MPE-2026-MAD-001" className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono" />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">District</label>
@@ -386,6 +442,25 @@ export const PaymentModal: React.FC<Props> = ({
                 </div>
               )}
 
+              {serviceType === 'SCHOLARSHIP_APPLICATION' && registrationNo.trim() && (
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => void checkScholarshipPayment()}
+                    disabled={scholarshipReceiptLoading || loading}
+                    className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-800 disabled:opacity-50"
+                  >
+                    {scholarshipReceiptLoading ? 'भुगतान स्थिति जाँच रहे हैं…' : 'छात्रवृत्ति भुगतान स्थिति जाँचें'}
+                  </button>
+                  {paidScholarshipReceipt && (
+                    <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+                      छात्रवृत्ति शुल्क पहले ही जमा है। अब दोबारा भुगतान की आवश्यकता नहीं है।
+                      <p className="mt-1">रसीद: <strong className="font-mono">{paidScholarshipReceipt.receipt_no}</strong> · माध्यम: {paidScholarshipReceipt.payment_method === 'CASH' ? 'नकद' : 'ऑनलाइन'}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {error && (
                 <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg">
                   {error}
@@ -394,11 +469,11 @@ export const PaymentModal: React.FC<Props> = ({
 
               <button
                 type="submit"
-                disabled={loading || lookupLoading || !studentInfo}
+                disabled={loading || lookupLoading || !studentInfo || Boolean(paidScholarshipReceipt)}
                 className="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <CreditCard className="w-4 h-4" />
-                <span>{loading ? 'ऑर्डर जनरेट हो रहा...' : `₹${currentFee} का भुगतान आगे बढ़ाएं`}</span>
+                <span>{loading ? 'ऑर्डर जनरेट हो रहा...' : paidScholarshipReceipt ? 'शुल्क जमा है — भुगतान आवश्यक नहीं' : `₹${currentFee} का भुगतान आगे बढ़ाएं`}</span>
               </button>
             </form>
           </div>

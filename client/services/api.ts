@@ -198,14 +198,27 @@ export const api = {
     name: string;
     phone: string;
     district: string;
+    registrationNo?: string;
+    block: string;
     category: string;
     subject: string;
     description: string;
+    attachment?: File;
   }): Promise<{ message: string; data: ComplaintItem }> {
+    const formData = new FormData();
+    formData.append('name', data.name);
+    formData.append('phone', data.phone);
+    formData.append('district', data.district);
+    formData.append('block', data.block);
+    formData.append('category', data.category);
+    formData.append('subject', data.subject);
+    formData.append('description', data.description);
+    if (data.registrationNo) formData.append('registrationNo', data.registrationNo);
+    if (data.attachment) formData.append('attachment', data.attachment);
+
     const res = await apiFetch(`${API_BASE}/complaints`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body: formData,
     });
     const json = await res.json();
     if (!json.success) throw new Error(json.message || 'Complaint submission failed');

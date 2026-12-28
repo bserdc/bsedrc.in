@@ -141,9 +141,6 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
         if (!response.ok || !result.success) {
           throw new Error(result.message || 'Unable to load registration fee');
         }
-        if (result.data?.fee_amount_rupees != null) {
-          setFee(String(result.data.fee_amount_rupees));
-        }
         setClassFees(Object.fromEntries(Object.entries(result.data?.class_fees || {}).map(([key, value]) => [key, String(value)])));
       } catch (loadError) {
         setFeeError(loadError instanceof Error ? loadError.message : 'Unable to load registration fee');
@@ -196,7 +193,7 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ fee_amount_rupees: amount, class_fees: Object.fromEntries(Object.entries(classFees).filter(([, value]) => Number(value) > 0).map(([key, value]) => [key, Number(value)])) }),
+        body: JSON.stringify({ fee_amount_rupees: 0, class_fees: Object.fromEntries(Object.entries(classFees).filter(([, value]) => Number(value) > 0).map(([key, value]) => [key, Number(value)])) }),
       });
       const result = await response.json();
       if (!response.ok || !result.success) {
@@ -228,6 +225,13 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
     const payment = latestPayment(row);
     return total + (payment?.status.toLowerCase() === 'paid' ? Number(payment.amount) || 0 : 0);
   }, 0);
+  const paymentSummary = (method: string) => rows.reduce((summary, row) => {
+    const payment = latestPayment(row);
+    if (!payment || payment.payment_method.toLowerCase() !== method || payment.status.toLowerCase() !== 'paid') return summary;
+    return { amount: summary.amount + (Number(payment.amount) || 0), count: summary.count + 1 };
+  }, { amount: 0, count: 0 });
+  const onlineSummary = paymentSummary('online');
+  const cashSummary = paymentSummary('cash');
   const schoolCount = new Set(rows.map((row) => row.schools?.name).filter(Boolean)).size;
   const downloadFilteredCsv = () => {
     const headers = ['Registration No', 'Student Name', 'Father Name', 'Mother Name', 'Mobile Number', 'Date of Birth', 'Gender', 'School', 'Block', 'Class', 'Registration Source', 'Registration Date', 'Payment Method', 'Payment Status', 'Amount'];
@@ -349,7 +353,7 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
         <h2 className="font-black text-amber-950">Registration Fee Control</h2>
         <p className="mt-1 text-xs text-amber-800">Set the fee students pay during registration.</p>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
+        <div className="hidden">
           <div className="flex items-center rounded-xl border border-amber-300 bg-white px-3">
             <IndianRupee className="h-4 w-4" />
             <input
@@ -374,19 +378,24 @@ export function RegistrationDashboard({ onBack }: { onBack: () => void }) {
         {feeError && <p role="alert" className="mt-3 text-sm text-red-700">{feeError}</p>}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-5 text-white shadow-lg">
           <ClipboardList className="mb-3 h-6 w-6" />
           <p className="text-3xl font-black">{rows.length}</p>
           <p className="text-sm text-blue-100">Total registrations</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <IndianRupee className="mb-3 h-6 w-6 text-emerald-600" />
-          <p className="text-3xl font-black text-slate-900">₹{paidAmount.toFixed(2)}</p>
-          <p className="text-sm text-slate-500">{paidCount} paid registrations</p>
+        <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 shadow-sm">
+          <div className="mb-3 flex items-center justify-between"><IndianRupee className="h-6 w-6 text-emerald-600" /><span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-emerald-700">Online</span></div>
+          <p className="text-3xl font-black text-slate-900">₹{onlineSummary.amount.toFixed(2)}</p>
+          <p className="mt-1 text-sm text-slate-500">{onlineSummary.count} online payments received</p>
+        </div>
+        <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-5 shadow-sm">
+          <div className="mb-3 flex items-center justify-between"><IndianRupee className="h-6 w-6 text-amber-600" /><span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-amber-700">Cash</span></div>
+          <p className="text-3xl font-black text-slate-900">₹{cashSummary.amount.toFixed(2)}</p>
+          <p className="mt-1 text-sm text-slate-500">{cashSummary.count} cash payments received</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="mb-3 text-2xl font-black text-amber-600">Schools</p>
+          <p className="mb-3 text-2xl font-black text-indigo-600">Schools</p>
           <p className="text-3xl font-black text-slate-900">{schoolCount}</p>
           <p className="text-sm text-slate-500">Schools represented</p>
         </div>

@@ -25,11 +25,13 @@ import {
   Compass,
   Sparkles,
     MessageSquare,
+  MessageCircle,
     CreditCard,
     User
   } from 'lucide-react';
   import { NoticeItem, GalleryItem, PortalRole, AdmitCardSearchResult, DistrictItem, BlockItem } from '../types';
   import { api, apiFetch } from '../services/api';
+  import { HelpdeskChatModal } from '../components/HelpdeskChatModal';
 
   interface Employee {
     id?: string;
@@ -43,6 +45,67 @@ import {
     displayOrder?: number;
     isActive?: boolean;
   }
+
+  interface ScholarshipReceipt {
+    registration_no: string;
+    student_name: string;
+    scholarship_session: string;
+    receipt_no: string;
+    fee_amount_paise: number;
+    payment_method: string;
+    paid_at: string;
+    block_name?: string;
+  }
+
+  interface ComplaintStatus {
+    ticket_no: string;
+    status: string;
+    category: string;
+    created_at: string;
+    resolution_message: string | null;
+  }
+
+  const printScholarshipReceipt = (receipt: ScholarshipReceipt) => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return false;
+    const htmlEntities: Record<string, string> = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    };
+    const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => htmlEntities[character] || character);
+    const paidDate = new Date(receipt.paid_at).toLocaleDateString('hi-IN'); /*
+    printWindow.document.write(`<!doctype html><html lang="hi"><head><meta charset="utf-8"><title>छात्रवृत्ति शुल्क रसीद</title><style>
+      @page{size:A4;margin:18mm}*{box-sizing:border-box}body{font-family:Arial,"Noto Sans Devanagari",sans-serif;margin:0;color:#172554;background:#f1f5f9}.receipt{max-width:720px;margin:0 auto;background:#fff;border:1px solid #cbd5e1;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px #0f172a18}.topbar{height:8px;background:linear-gradient(90deg,#0f172a,#1d4ed8,#d97706)}.header{padding:24px 30px 20px;display:flex;align-items:center;gap:18px;border-bottom:1px solid #e2e8f0}.logo{width:64px;height:64px;border-radius:50%;border:2px solid #d4af37;object-fit:contain;padding:4px}.brand{flex:1}.brand h2{margin:0;color:#0f172a;font-size:20px}.brand p{margin:5px 0 0;color:#64748b;font-size:11px;letter-spacing:.04em}.stamp{border:1px solid #bfdbfe;border-radius:10px;padding:8px 11px;text-align:center;color:#1d4ed8;font-size:10px;font-weight:700}.content{padding:26px 30px}.title{text-align:center;margin:0;color:#0f172a;font-size:27px}.subtitle{text-align:center;margin:6px 0 22px;color:#64748b;font-size:12px}.meta{display:flex;justify-content:space-between;gap:16px;background:#eff6ff;border:1px solid #dbeafe;border-radius:10px;padding:11px 14px;font-size:12px}.meta b{color:#1d4ed8}.details{margin-top:18px;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden}.row{display:flex;justify-content:space-between;gap:20px;padding:13px 16px;border-bottom:1px solid #e2e8f0;font-size:14px}.row:last-child{border-bottom:0}.row strong{color:#334155}.row span{text-align:right;color:#0f172a;font-weight:600}.amount{background:#fffbeb}.amount span{color:#b45309;font-size:18px}.footer{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-top:34px}.note{margin:0;color:#64748b;font-size:11px;line-height:1.6}.sign{text-align:center;min-width:150px;color:#334155;font-size:11px}.sign .line{border-top:1px solid #334155;margin-bottom:6px}.seal{margin-top:20px;padding:12px;background:#f8fafc;border-top:1px dashed #cbd5e1;text-align:center;color:#64748b;font-size:10px}@media print{body{background:#fff}.receipt{box-shadow:none;border-color:#cbd5e1}}
+    */ printWindow.document.write(`<!doctype html><html lang="hi"><head><meta charset="utf-8"><title>छात्रवृत्ति शुल्क रसीद</title><style>
+      @page{size:A4;margin:18mm}*{box-sizing:border-box}body{font-family:Arial,"Noto Sans Devanagari",sans-serif;margin:0;color:#172554;background:#f1f5f9}.receipt{position:relative;max-width:720px;margin:0 auto;background:#fff;border:1px solid #cbd5e1;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px #0f172a18}.receipt:before{content:"";position:absolute;inset:180px 0 100px;background:url('/assets/receipt-logo.png') center/250px no-repeat;opacity:.035;pointer-events:none}.topbar{height:8px;background:linear-gradient(90deg,#0f172a,#1d4ed8,#d97706)}.header{position:relative;padding:24px 30px 20px;display:flex;align-items:center;gap:18px;border-bottom:1px solid #e2e8f0}.logo{width:64px;height:64px;border-radius:50%;border:2px solid #d4af37;object-fit:contain;padding:4px}.brand{flex:1}.brand h2{margin:0;color:#0f172a;font-size:20px}.brand p{margin:5px 0 0;color:#64748b;font-size:11px;letter-spacing:.04em}.stamp{border:1px solid #bfdbfe;border-radius:10px;padding:8px 11px;text-align:center;color:#1d4ed8;font-size:10px;font-weight:700}.content{position:relative;padding:26px 30px}.title{text-align:center;margin:0;color:#0f172a;font-size:27px}.subtitle{text-align:center;margin:6px 0 22px;color:#64748b;font-size:12px}.meta{display:flex;justify-content:space-between;gap:16px;background:#eff6ff;border:1px solid #dbeafe;border-radius:10px;padding:11px 14px;font-size:12px}.meta b{color:#1d4ed8}.details{margin-top:18px;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden}.row{display:flex;justify-content:space-between;gap:20px;padding:13px 16px;border-bottom:1px solid #e2e8f0;font-size:14px}.row:last-child{border-bottom:0}.row strong{color:#334155}.row span{text-align:right;color:#0f172a;font-weight:600}.amount{background:#fffbeb}.amount span{color:#b45309;font-size:18px}.footer{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-top:34px}.note{margin:0;color:#64748b;font-size:11px;line-height:1.6}.sign{text-align:center;min-width:150px;color:#334155;font-size:11px}.sign img{display:block;width:140px;height:42px;object-fit:contain;margin:0 auto 3px}.sign .line{border-top:1px solid #334155;margin-bottom:6px}.seal{position:relative;margin-top:20px;padding:12px;background:#f8fafc;border-top:1px dashed #cbd5e1;text-align:center;color:#64748b;font-size:10px}@media print{body{background:#fff}.receipt{box-shadow:none;border-color:#cbd5e1}}
+    </style></head><body><main class="receipt"><div class="topbar"></div><header class="header"><img class="logo" src="/assets/receipt-logo.png" alt="BSEDRC logo"/><div class="brand"><h2>बिहार राज्य शैक्षणिक विकास एवं अनुसंधान परिषद</h2><p>BIHAR STATE EDUCATIONAL DEVELOPMENT &amp; RESEARCH COUNCIL</p></div><div class="stamp">OFFICIAL<br/>RECEIPT</div></header><section class="content"><h1 class="title">छात्रवृत्ति शुल्क रसीद</h1><p class="subtitle">Scholarship Fee Payment Receipt</p><div class="meta"><span>रसीद संख्या</span><b>${escapeHtml(receipt.receipt_no)}</b></div><div class="details"><div class="row"><strong>विद्यार्थी का नाम</strong><span>${escapeHtml(receipt.student_name)}</span></div><div class="row"><strong>पंजीकरण संख्या</strong><span>${escapeHtml(receipt.registration_no)}</span></div><div class="row"><strong>प्रखंड / Block</strong><span>${escapeHtml(receipt.block_name || '—')}</span></div><div class="row"><strong>शैक्षणिक सत्र</strong><span>${escapeHtml(receipt.scholarship_session)}</span></div><div class="row amount"><strong>जमा राशि</strong><span>₹${(receipt.fee_amount_paise / 100).toFixed(2)}</span></div><div class="row"><strong>भुगतान का माध्यम</strong><span>${receipt.payment_method === 'CASH' ? 'नकद (Cash)' : 'ऑनलाइन (Online)'}</span></div><div class="row"><strong>भुगतान की तिथि</strong><span>${escapeHtml(paidDate)}</span></div></div><div class="footer"><p class="note">यह रसीद शुल्क भुगतान की पुष्टि के रूप में जारी की गई है।<br/>यह कंप्यूटर द्वारा जनित रसीद है, हस्ताक्षर आवश्यक नहीं।</p><div class="sign"><img src="/assets/receipt-signature.png" alt="Authorized signature"/><div class="line"></div>अधिकृत हस्ताक्षर</div></div></section><div class="seal">BSEDRC • Madhepura, Bihar • सुरक्षित डिजिटल रसीद</div></main><script>window.onload=()=>window.print()</script></body></html>`);
+    printWindow.document.close();
+    return true;
+  };
+
+  const complaintStatusLabel = (status: string) => {
+    const labels: Record<string, string> = {
+      pending: 'लंबित',
+      'in progress': 'कार्यवाही जारी',
+      in_progress: 'कार्यवाही जारी',
+      resolved: 'समाधान हो गया',
+    };
+    return labels[status.toLowerCase()] || status;
+  };
+
+  const complaintCategoryLabel = (category: string) => {
+    const labels: Record<string, string> = {
+      'Registration Card': 'पंजीकरण कार्ड',
+      'Scholarship Form': 'छात्रवृत्ति फॉर्म',
+      'Admit Card': 'प्रवेश पत्र',
+      Exam: 'परीक्षा',
+      Result: 'परिणाम',
+    };
+    return labels[category] || category;
+  };
 
 interface Props {
   lang: 'hi' | 'en';
@@ -81,6 +144,7 @@ export const PublicPortal: React.FC<Props> = ({
   const [selectedCurrentExam, setSelectedCurrentExam] = useState<any | null>(null);
   const [examPage, setExamPage] = useState(0);
   const [noticePage, setNoticePage] = useState(0);
+  const [helpChatOpen, setHelpChatOpen] = useState(false);
   useEffect(() => { api.getExams().then(setCurrentExams).catch(() => setCurrentExams([])); }, []);
   const [quickRegistrationNo, setQuickRegistrationNo] = useState('');
   const [quickRollNo, setQuickRollNo] = useState('');
@@ -90,7 +154,7 @@ export const PublicPortal: React.FC<Props> = ({
   const [admitSearching, setAdmitSearching] = useState(false);
   const [admitResult, setAdmitResult] = useState<AdmitCardSearchResult | null>(null);
   const [admitError, setAdmitError] = useState('');
-  const [cardLookupMode, setCardLookupMode] = useState<'admit' | 'registration'>('admit');
+  const [cardLookupMode, setCardLookupMode] = useState<'registration' | 'scholarship' | 'admit' | 'complaint'>('registration');
   const [registrationNo, setRegistrationNo] = useState('');
   const [registrationDistrict, setRegistrationDistrict] = useState('');
   const [registrationBlock, setRegistrationBlock] = useState('');
@@ -110,6 +174,14 @@ export const PublicPortal: React.FC<Props> = ({
   } | null>(null);
   const [registrationCardAction, setRegistrationCardAction] = useState<'view' | 'download' | null>(null);
   const [registrationCardPreviewUrl, setRegistrationCardPreviewUrl] = useState<string | null>(null);
+  const [scholarshipReceiptRegNo, setScholarshipReceiptRegNo] = useState('');
+  const [scholarshipReceiptSearching, setScholarshipReceiptSearching] = useState(false);
+  const [scholarshipReceiptError, setScholarshipReceiptError] = useState('');
+  const [scholarshipReceipt, setScholarshipReceipt] = useState<ScholarshipReceipt | null>(null);
+  const [complaintTicketNo, setComplaintTicketNo] = useState('');
+  const [complaintSearching, setComplaintSearching] = useState(false);
+  const [complaintError, setComplaintError] = useState('');
+  const [complaintStatus, setComplaintStatus] = useState<ComplaintStatus | null>(null);
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [activeGalleryIndex, setActiveGalleryIndex] = useState(0);
@@ -230,6 +302,65 @@ export const PublicPortal: React.FC<Props> = ({
         : (lang === 'hi' ? 'पंजीकरण कार्ड की स्थिति नहीं मिल सकी।' : 'Unable to check registration card status.'));
     } finally {
       setRegistrationSearching(false);
+    }
+  };
+
+  const searchScholarshipReceipt = async () => {
+    setScholarshipReceiptError('');
+    setScholarshipReceipt(null);
+    if (!scholarshipReceiptRegNo.trim()) {
+      setScholarshipReceiptError('कृपया पंजीकरण संख्या दर्ज करें।');
+      return;
+    }
+
+    setScholarshipReceiptSearching(true);
+    try {
+      const params = new URLSearchParams({ registration_no: scholarshipReceiptRegNo.trim() });
+      const response = await apiFetch(`/api/scholarship/receipt?${params.toString()}`);
+      const result = await response.json() as { success?: boolean; message?: string; data?: ScholarshipReceipt };
+      if (!response.ok || !result.success || !result.data) {
+        throw new Error(response.status === 404
+          ? 'इस पंजीकरण संख्या के लिए भुगतान की गई छात्रवृत्ति रसीद नहीं मिली।'
+          : response.status === 429
+            ? 'बहुत अधिक प्रयास हुए हैं। कुछ समय बाद पुनः प्रयास करें।'
+            : 'छात्रवृत्ति रसीद खोजने में असमर्थ। कृपया बाद में पुनः प्रयास करें।');
+      }
+      setScholarshipReceipt(result.data);
+    } catch (error) {
+      setScholarshipReceiptError(error instanceof Error ? error.message : 'रसीद खोजते समय त्रुटि हुई।');
+    } finally {
+      setScholarshipReceiptSearching(false);
+    }
+  };
+
+  const searchComplaintStatus = async () => {
+    setComplaintError('');
+    setComplaintStatus(null);
+    if (!complaintTicketNo.trim()) {
+      setComplaintError('कृपया शिकायत क्रमांक दर्ज करें।');
+      return;
+    }
+
+    setComplaintSearching(true);
+    try {
+      const response = await apiFetch('/api/complaints/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticket_no: complaintTicketNo.trim() }),
+      });
+      const result = await response.json() as { success?: boolean; message?: string; data?: ComplaintStatus };
+      if (!response.ok || !result.success || !result.data) {
+        throw new Error(response.status === 404
+          ? 'यह शिकायत क्रमांक नहीं मिला। कृपया क्रमांक जाँचकर पुनः प्रयास करें।'
+          : response.status === 429
+            ? 'बहुत अधिक प्रयास हुए हैं। कुछ समय बाद पुनः प्रयास करें।'
+            : 'शिकायत की स्थिति खोजने में असमर्थ। कृपया बाद में पुनः प्रयास करें।');
+      }
+      setComplaintStatus(result.data);
+    } catch (error) {
+      setComplaintError(error instanceof Error ? error.message : 'शिकायत की स्थिति खोजते समय त्रुटि हुई।');
+    } finally {
+      setComplaintSearching(false);
     }
   };
 
@@ -560,9 +691,40 @@ export const PublicPortal: React.FC<Props> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div onClick={onOpenGrievance} role="button" tabIndex={0} className="order-5 p-6 bg-white rounded-2xl border border-emerald-200 shadow-xs hover:shadow-md hover:border-emerald-500 transition-all cursor-pointer group">
+            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-4 group-hover:bg-emerald-600 group-hover:text-white transition-colors"><MessageSquare className="w-6 h-6" /></div>
+            <h3 className="text-base font-bold text-slate-900 group-hover:text-emerald-800">Help Desk / सहायता केंद्र</h3>
+            <p className="text-xs text-slate-500 mt-2 leading-relaxed">Registration, exam, admit card, result या किसी भी समस्या के लिए सहायता संदेश भेजें।</p>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-emerald-700"><span>सहायता संदेश भेजें</span><ArrowRight className="w-3.5 h-3.5" /></div>
+          </div>
+          <div
+            onClick={() => setHelpChatOpen(true)}
+            onKeyDown={event => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                setHelpChatOpen(true);
+              }
+            }}
+            role="button"
+            tabIndex={0}
+            className="order-6 cursor-pointer rounded-2xl border border-blue-200 bg-white p-6 shadow-xs transition-all group hover:border-blue-500 hover:shadow-md"
+          >
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-700 transition-colors group-hover:bg-blue-600 group-hover:text-white">
+              <MessageCircle className="h-6 w-6" />
+            </div>
+            <h3 className="text-base font-bold text-slate-900 transition-colors group-hover:text-blue-800">स्वचालित सहायता चैट</h3>
+            <p className="mt-2 text-xs leading-relaxed text-slate-500">
+              परीक्षा, पंजीकरण, छात्रवृत्ति और अन्य सेवाओं से जुड़े सवाल पूछें और तुरंत जवाब पाएँ।
+            </p>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-blue-700">
+              <span>चैट शुरू करें</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+            </div>
+          </div>
           {/* Card 1: Admit Card */}
           <div
             onClick={() => {
+              setCardLookupMode('admit');
               const el = document.getElementById('admit-card-search');
               if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }}
@@ -674,39 +836,19 @@ export const PublicPortal: React.FC<Props> = ({
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-lg sm:text-xl font-black text-slate-900">
-                    {cardLookupMode === 'admit'
-                      ? (lang === 'hi' ? 'प्रवेश पत्र 2026: स्थिति एवं डाउनलोड केंद्र' : 'Admit Card Search 2026')
-                      : (lang === 'hi' ? 'पंजीकरण कार्ड: देखें एवं डाउनलोड करें' : 'Registration Card: View & Download')}
-                  </h2>
+                  <h2 className="text-lg sm:text-xl font-black text-slate-900">स्थिति एवं डाउनलोड केंद्र</h2>
                   <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                    {cardLookupMode === 'admit'
-                      ? (lang === 'hi'
-                        ? 'पंजीकरण संख्या और वर्ष दर्ज करें — प्रवेश पत्र की स्थिति देखें या उपलब्ध होने पर डाउनलोड करें।'
-                        : 'Enter your registration number and year to check or download your admit card.')
-                      : (lang === 'hi'
-                        ? 'पंजीकरण संख्या और पंजीकृत मोबाइल नंबर दर्ज करें — भुगतान की स्थिति देखें और उपलब्ध कार्ड खोलें या डाउनलोड करें।'
-                        : 'Enter your registration number, district and block to check payment status and access your card.')}
+                    {cardLookupMode === 'registration'
+                      ? 'पंजीकरण संख्या, जिला और प्रखंड दर्ज करके पंजीकरण कार्ड की स्थिति देखें।'
+                      : cardLookupMode === 'scholarship'
+                        ? 'छात्रवृत्ति शुल्क की रसीद देखने और डाउनलोड करने के लिए पंजीकरण संख्या दर्ज करें।'
+                        : cardLookupMode === 'admit'
+                          ? 'पंजीकरण संख्या और वर्ष दर्ज करके प्रवेश पत्र की स्थिति देखें।'
+                          : 'शिकायत की स्थिति देखने के लिए शिकायत क्रमांक दर्ज करें।'}
                   </p>
                 </div>
               </div>
-              <div className="relative grid grid-cols-2 rounded-xl bg-white p-1 shadow-inner" role="group" aria-label={lang === 'hi' ? 'कार्ड का प्रकार चुनें' : 'Choose card type'}>
-                <span
-                  aria-hidden="true"
-                  className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-slate-900 transition-transform duration-300 ${cardLookupMode === 'registration' ? 'translate-x-full' : ''}`}
-                />
-                <button
-                  type="button"
-                  aria-pressed={cardLookupMode === 'admit'}
-                  onClick={() => {
-                    setCardLookupMode('admit');
-                    setAdmitError('');
-                    setAdmitResult(null);
-                  }}
-                  className={`relative z-10 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${cardLookupMode === 'admit' ? 'text-white' : 'text-slate-600 hover:text-slate-900'}`}
-                >
-                  {lang === 'hi' ? 'प्रवेश पत्र' : 'Admit Card'}
-                </button>
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-white p-1 shadow-inner sm:grid-cols-4" role="group" aria-label="सेवा चुनें">
                 <button
                   type="button"
                   aria-pressed={cardLookupMode === 'registration'}
@@ -715,9 +857,45 @@ export const PublicPortal: React.FC<Props> = ({
                     setRegistrationError('');
                     setRegistrationCardStatus(null);
                   }}
-                  className={`relative z-10 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${cardLookupMode === 'registration' ? 'text-white' : 'text-slate-600 hover:text-slate-900'}`}
+                  className={`rounded-lg px-2 py-2 text-[11px] font-bold transition-colors sm:px-1 ${cardLookupMode === 'registration' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
                 >
-                  {lang === 'hi' ? 'पंजीकरण कार्ड' : 'Registration Card'}
+                  पंजीकरण कार्ड
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={cardLookupMode === 'scholarship'}
+                  onClick={() => {
+                    setCardLookupMode('scholarship');
+                    setScholarshipReceiptError('');
+                    setScholarshipReceipt(null);
+                  }}
+                  className={`rounded-lg px-2 py-2 text-[11px] font-bold transition-colors sm:px-1 ${cardLookupMode === 'scholarship' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+                >
+                  छात्रवृत्ति रसीद
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={cardLookupMode === 'admit'}
+                  onClick={() => {
+                    setCardLookupMode('admit');
+                    setAdmitError('');
+                    setAdmitResult(null);
+                  }}
+                  className={`rounded-lg px-2 py-2 text-[11px] font-bold transition-colors sm:px-1 ${cardLookupMode === 'admit' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+                >
+                  प्रवेश पत्र
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={cardLookupMode === 'complaint'}
+                  onClick={() => {
+                    setCardLookupMode('complaint');
+                    setComplaintError('');
+                    setComplaintStatus(null);
+                  }}
+                  className={`rounded-lg px-2 py-2 text-[11px] font-bold transition-colors sm:px-1 ${cardLookupMode === 'complaint' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+                >
+                  शिकायत की स्थिति
                 </button>
               </div>
             </div>
@@ -816,7 +994,7 @@ export const PublicPortal: React.FC<Props> = ({
               </div>
             )}
             </>
-            ) : (
+            ) : cardLookupMode === 'registration' ? (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto] gap-3 mt-5">
                   <div>
@@ -917,6 +1095,109 @@ export const PublicPortal: React.FC<Props> = ({
                   </div>
                 )}
               </>
+            ) : cardLookupMode === 'scholarship' ? (
+              <>
+                <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto]">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-slate-600">पंजीकरण संख्या</label>
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      value={scholarshipReceiptRegNo}
+                      onChange={(event) => {
+                        setScholarshipReceiptRegNo(event.target.value);
+                        setScholarshipReceipt(null);
+                        setScholarshipReceiptError('');
+                      }}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={searchScholarshipReceipt}
+                    disabled={scholarshipReceiptSearching}
+                    className="flex cursor-pointer items-center justify-center gap-2 self-end rounded-lg bg-amber-600 px-6 py-2.5 text-sm font-bold text-white shadow-md transition-colors hover:bg-amber-700 disabled:opacity-50"
+                  >
+                    <Search className="h-4 w-4" />
+                    {scholarshipReceiptSearching ? 'खोज रहे हैं…' : 'रसीद खोजें'}
+                  </button>
+                </div>
+                {scholarshipReceiptError && (
+                  <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{scholarshipReceiptError}</div>
+                )}
+                {scholarshipReceipt && (
+                  <div className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+                    <div className="grid gap-3 text-sm sm:grid-cols-2">
+                      <p><strong>विद्यार्थी:</strong> {scholarshipReceipt.student_name}</p>
+                      <p><strong>रसीद संख्या:</strong> <span className="font-mono">{scholarshipReceipt.receipt_no}</span></p>
+                      <p><strong>पंजीकरण संख्या:</strong> <span className="font-mono">{scholarshipReceipt.registration_no}</span></p>
+                      <p><strong>सत्र:</strong> {scholarshipReceipt.scholarship_session}</p>
+                      <p><strong>जमा राशि:</strong> ₹{(scholarshipReceipt.fee_amount_paise / 100).toFixed(2)}</p>
+                      <p><strong>भुगतान तिथि:</strong> {new Date(scholarshipReceipt.paid_at).toLocaleDateString('hi-IN')}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!printScholarshipReceipt(scholarshipReceipt)) {
+                          setScholarshipReceiptError('रसीद खोलने के लिए ब्राउज़र में पॉप-अप की अनुमति दें।');
+                        }
+                      }}
+                      className="flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-xs font-bold text-white transition-colors hover:bg-emerald-700"
+                    >
+                      <Download className="h-4 w-4" />
+                      रसीद डाउनलोड / प्रिंट करें
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto]">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-slate-600">शिकायत क्रमांक</label>
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      value={complaintTicketNo}
+                      onChange={(event) => {
+                        setComplaintTicketNo(event.target.value);
+                        setComplaintStatus(null);
+                        setComplaintError('');
+                      }}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={searchComplaintStatus}
+                    disabled={complaintSearching}
+                    className="flex cursor-pointer items-center justify-center gap-2 self-end rounded-lg bg-amber-600 px-6 py-2.5 text-sm font-bold text-white shadow-md transition-colors hover:bg-amber-700 disabled:opacity-50"
+                  >
+                    <Search className="h-4 w-4" />
+                    {complaintSearching ? 'खोज रहे हैं…' : 'स्थिति देखें'}
+                  </button>
+                </div>
+                {complaintError && (
+                  <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{complaintError}</div>
+                )}
+                {complaintStatus && (
+                  <div className="mt-4 rounded-xl border border-slate-200 bg-white p-5">
+                    <h3 className="text-base font-bold text-slate-900">शिकायत की वर्तमान स्थिति</h3>
+                    <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+                      <p><strong>शिकायत क्रमांक:</strong> <span className="font-mono">{complaintStatus.ticket_no}</span></p>
+                      <p><strong>स्थिति:</strong> {complaintStatusLabel(complaintStatus.status)}</p>
+                      <p><strong>श्रेणी:</strong> {complaintCategoryLabel(complaintStatus.category)}</p>
+                      <p><strong>दर्ज करने की तिथि:</strong> {new Date(complaintStatus.created_at).toLocaleDateString('hi-IN')}</p>
+                    </div>
+                    {complaintStatus.resolution_message && (
+                      <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                        <p className="text-xs font-bold text-emerald-800">कार्यालय का जवाब</p>
+                        <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{complaintStatus.resolution_message}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </section>
@@ -939,6 +1220,12 @@ export const PublicPortal: React.FC<Props> = ({
             <iframe title={lang === 'hi' ? 'पंजीकरण कार्ड' : 'Registration Card'} src={registrationCardPreviewUrl} className="min-h-0 flex-1" />
           </div>
         </div>
+      )}
+      {helpChatOpen && (
+        <HelpdeskChatModal
+          onClose={() => setHelpChatOpen(false)}
+          onOpenGrievance={onOpenGrievance}
+        />
       )}
 
       {/* 04, 05, 06. About Council, Vision, Mission & Objectives */}

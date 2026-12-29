@@ -702,13 +702,6 @@ export default function App() {
       {/* 4. Footer */}
       {!pendingLoginRole && <Footer
         lang={lang}
-        onSelectRole={handleSelectRole}
-        canManageAttendance={canManageAttendance}
-        onOpenAttendanceModal={openAttendanceModal}
-        onOpenGrievance={() => {
-          setIsScholarshipModalOpen(false);
-          setIsGrievanceModalOpen(true);
-        }}
       />}
 
       {/* Interactive Modals */}

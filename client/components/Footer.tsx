@@ -1,28 +1,15 @@
 import React from 'react';
-import { Phone, Mail, Clock, ShieldCheck, ExternalLink } from 'lucide-react';
-import { PortalRole } from '../types';
+import { Phone, Mail, Clock, ShieldCheck } from 'lucide-react';
 
 interface Props {
   lang: 'hi' | 'en';
-  onSelectRole: (role: PortalRole) => void;
-  canManageAttendance: boolean;
-  onOpenAttendanceModal: () => void;
-  onOpenGrievance?: () => void;
 }
 
-export const Footer: React.FC<Props> = ({
-  lang,
-  onSelectRole,
-  canManageAttendance,
-  onOpenAttendanceModal,
-  onOpenGrievance,
-}) => {
+export const Footer: React.FC<Props> = ({ lang }) => {
   return (
     <footer className="bg-slate-950 text-slate-300 text-xs border-t border-slate-800">
-      {/* 4 Columns matching Document 3 Page 2 Specification */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {/* Column 1: त्वरित लिंक (Quick Links) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           <div>
             <h3 className="text-white font-bold text-sm tracking-wide mb-4 pb-2 border-b border-slate-800 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-amber-500" />
@@ -62,66 +49,6 @@ export const Footer: React.FC<Props> = ({
             </ul>
           </div>
 
-          {/* Column 2: संबद्ध पोर्टल (Portals) */}
-          <div>
-            <h3 className="text-white font-bold text-sm tracking-wide mb-4 pb-2 border-b border-slate-800">
-              {lang === 'hi' ? 'संबद्ध पोर्टल (Portals)' : 'Affiliated Portals'}
-            </h3>
-            <ul className="space-y-2.5 text-slate-400">
-              <li>
-                <button
-                  onClick={() => onSelectRole('student')}
-                  className="hover:text-amber-400 transition-colors cursor-pointer text-left"
-                >
-                  विद्यार्थी पोर्टल (Student Portal)
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={() => onSelectRole('teacher')}
-                  className="hover:text-amber-400 transition-colors cursor-pointer text-left"
-                >
-                  शिक्षक पोर्टल (Teacher Portal)
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={() => onSelectRole('school')}
-                  className="hover:text-amber-400 transition-colors cursor-pointer text-left"
-                >
-                  विद्यालय संबद्धता पोर्टल (School Affiliation)
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={() => onSelectRole('district')}
-                  className="hover:text-amber-400 transition-colors cursor-pointer text-left"
-                >
-                  जिला समन्वयक मॉड्यूल (District Portal)
-                </button>
-              </li>
-              {canManageAttendance && (
-                <li>
-                  <button
-                    onClick={onOpenAttendanceModal}
-                    className="hover:text-amber-400 transition-colors cursor-pointer text-left"
-                  >
-                    कर्मचारी जीपीएस उपस्थिति (Staff GPS)
-                  </button>
-                </li>
-              )}
-              <li>
-                <button
-                  onClick={onOpenGrievance}
-                  className="text-amber-400 hover:text-amber-300 transition-colors cursor-pointer font-medium"
-                >
-                  शिकायत निवारण प्रणाली (Grievance Portal)
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 3: हेल्पलाइन व संपर्क (Helpline & Contact) */}
           <div>
             <h3 className="text-white font-bold text-sm tracking-wide mb-4 pb-2 border-b border-slate-800">
               {lang === 'hi' ? 'हेल्पलाइन व संपर्क' : 'Helpline & Support'}
@@ -166,7 +93,6 @@ export const Footer: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Column 4: कॉपीराइट व स्वामित्व (Copyright & Technical Details) */}
           <div>
             <h3 className="text-white font-bold text-sm tracking-wide mb-4 pb-2 border-b border-slate-800">
               {lang === 'hi' ? 'कॉपीराइट व संगठन' : 'Copyright & Organization'}
